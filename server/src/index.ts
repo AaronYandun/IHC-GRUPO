@@ -1,8 +1,11 @@
 import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createPrisma, pingDatabase } from "./db.js";
+import { ZipJobs } from "./qr/zipJobs.js";
 
 const env = loadEnv();
+// Los ZIP temporales de una ejecución anterior ya no sirven
+await ZipJobs.wipe();
 const prisma = createPrisma(env.DATABASE_URL);
 const app = createApp({
   prisma,

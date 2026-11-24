@@ -2,11 +2,15 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CodeGuest, EventItem, GuestPage } from "./api";
+import { triggerDownload } from "./download";
 import { asAdmin, HEALTH_OK, mockServer, renderApp, type Routes } from "./test-utils";
+
+vi.mock("./download", () => ({ POLL_MS: 10, triggerDownload: vi.fn() }));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.mocked(triggerDownload).mockClear();
 });
 
 const gala: EventItem = { id: "e1", name: "Gala Aniversario", date: "2026-12-05T19:00:00.000Z", venue: "Salón Imbabura", status: "ACTIVE", guestCount: 3 };

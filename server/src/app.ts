@@ -8,6 +8,8 @@ import { authRouter } from "./routes/auth.js";
 import { eventsRouter } from "./routes/events.js";
 import { guestImportRouter } from "./routes/guestImport.js";
 import { guestsRouter } from "./routes/guests.js";
+import { qrDownloadsRouter } from "./routes/qrDownloads.js";
+import { ZipJobs } from "./qr/zipJobs.js";
 import { usersRouter } from "./routes/users.js";
 
 export interface AppDeps {
@@ -15,6 +17,8 @@ export interface AppDeps {
   /** Comprueba la conexión a la base de datos; lanza si falla. */
   pingDb: () => Promise<void>;
   session: SessionConfig;
+  /** Trabajos de ZIP de QR; solo se pasa en pruebas. */
+  zipJobs?: ZipJobs;
   /** Cookies solo por HTTPS (producción). */
   secureCookies: boolean;
 }
@@ -49,6 +53,7 @@ export function createApp(deps: AppDeps): Express {
   // Las rutas de importación declaran su propia protección (ver guestImport.ts)
   app.use("/api", guestImportRouter(deps.prisma));
   app.use("/api", guestsRouter(deps.prisma));
+  app.use("/api", qrDownloadsRouter(deps.prisma, deps.zipJobs ?? new ZipJobs({ prisma: deps.prisma })));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Recurso no encontrado" });

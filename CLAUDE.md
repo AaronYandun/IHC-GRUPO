@@ -45,9 +45,9 @@ Documentos de referencia (en orden de prioridad):
         ├── auth/             # contraseñas (bcrypt), sesiones, middleware de roles, esquemas Zod
         ├── events/           # esquemas Zod de eventos y su prueba de integración
         ├── codes/            # generador de códigos de 10 dígitos únicos (+ pruebas)
-        ├── qr/               # render del QR en PNG
+        ├── qr/               # render del QR en PNG, nombres de archivo y ZIP en segundo plano (zipJobs)
         ├── import/           # plantilla, lectura de xlsx/csv, validación de invitados (+ pruebas)
-        ├── routes/           # auth.ts, users.ts, events.ts guestImport.ts (plantilla e importación) y guests.ts (códigos, QR)
+        ├── routes/           # auth.ts, users.ts, events.ts guestImport.ts (plantilla e importación), guests.ts (códigos, QR) y qrDownloads.ts (PNG y ZIP)
         ├── scripts/          # seed-admin.ts (administrador inicial)
         ├── db.ts             # cliente Prisma (adaptador pg) y ping
         ├── config/env.ts     # validación del entorno con Zod

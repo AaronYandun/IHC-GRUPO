@@ -116,3 +116,18 @@ export interface GuestPage {
   total: number;
   summary: { total: number; withCode: number; withQr: number };
 }
+
+export interface ZipJob {
+  id: string;
+  status: "running" | "done" | "failed";
+  /** QR que entrarán al ZIP. */
+  total: number;
+  /** QR ya incluidos. */
+  done: number;
+  /** Invitados pedidos que no entran (sin QR generado u otro motivo). */
+  skipped: number;
+  fileName?: string;
+  /** Bytes del ZIP, cuando está listo. */
+  size?: number;
+  error?: string;
+}

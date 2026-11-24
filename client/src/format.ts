@@ -25,3 +25,11 @@ export function fromDateTimeInput(value: string): string | null {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
+
+/** Tamaño de archivo legible: "850 KB", "2,4 MB". */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  return `${(kb / 1024).toLocaleString("es-EC", { maximumFractionDigits: 1 })} MB`;
+}

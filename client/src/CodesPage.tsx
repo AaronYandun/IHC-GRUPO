@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, type CodeGuest, type EventItem, type GuestPage } from "./api";
+import { api, type CodeGuest, type EventItem, type GuestPage, type ZipJob } from "./api";
+import { POLL_MS, triggerDownload } from "./download";
+import { formatBytes } from "./format";
 import { useErrorHandler } from "./hooks";
 
 interface Props {
@@ -22,6 +24,41 @@ export function CodesPage({ onSessionExpired }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [regenerating, setRegenerating] = useState<string | null>(null);
+  // Invitados marcados para descargar (se conservan al cambiar de página)
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Descarga de ZIP en segundo plano
+  const [job, setJob] = useState<ZipJob | null>(null);
+  const [startingZip, setStartingZip] = useState(false);
+  const downloadedJob = useRef<string | null>(null);
+
+  // Mientras el ZIP se arma, se consulta su avance; al terminar empieza la descarga sola
+  const jobId = job?.id;
+  const jobRunning = job?.status === "running";
+  useEffect(() => {
+    if (!jobId || !jobRunning) return;
+    let active = true;
+    const timer = setInterval(async () => {
+      try {
+        const { job: next } = await api<{ job: ZipJob }>(`/qr-zip/${jobId}`);
+        if (active) setJob(next);
+      } catch (err) {
+        if (!active) return;
+        setJob(null);
+        setError(handle(err) || null);
+      }
+    }, POLL_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [jobId, jobRunning, handle]);
+
+  useEffect(() => {
+    if (job?.status === "done" && downloadedJob.current !== job.id) {
+      downloadedJob.current = job.id;
+      triggerDownload(`/api/qr-zip/${job.id}/download`);
+    }
+  }, [job]);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +98,32 @@ export function CodesPage({ onSessionExpired }: Props) {
     }
   }
 
+  /** Pide un ZIP con los QR elegidos, o con todos los del evento si `ids` es null. */
+  async function startZip(ids: string[] | null) {
+    if (startingZip || jobRunning) return;
+    setStartingZip(true);
+    setError(null);
+    setNotice(null);
+    setJob(null);
+    try {
+      const res = await api<{ job: ZipJob }>(`/events/${id}/qr-zip`, { method: "POST", body: ids ? { guestIds: ids } : {} });
+      setJob(res.job);
+    } catch (err) {
+      setError(handle(err) || null);
+    } finally {
+      setStartingZip(false);
+    }
+  }
+
+  function toggle(guestId: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(guestId)) next.delete(guestId);
+      else next.add(guestId);
+      return next;
+    });
+  }
+
   async function regenerate(g: CodeGuest) {
     if (regenerating) return;
     setRegenerating(g.id);
@@ -96,6 +159,21 @@ export function CodesPage({ onSessionExpired }: Props) {
   const pending = summary.total - summary.withQr; // sin QR (y, por tanto, quizá sin código)
   const archived = event.status === "ARCHIVED";
   const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+  const downloadable = data.guests.filter((g) => g.code && g.qrGeneratedAt); // los de esta página con QR
+  const allPageSelected = downloadable.length > 0 && downloadable.every((g) => selected.has(g.id));
+  const zipBusy = startingZip || jobRunning;
+  const percent = job && job.total > 0 ? Math.round((job.done / job.total) * 100) : 0;
+
+  function togglePage() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const g of downloadable) {
+        if (allPageSelected) next.delete(g.id);
+        else next.add(g.id);
+      }
+      return next;
+    });
+  }
 
   return (
     <>
@@ -152,6 +230,63 @@ export function CodesPage({ onSessionExpired }: Props) {
             {archived && <p className="muted">El evento está archivado: restáuralo para generar códigos.</p>}
           </div>
 
+          {summary.withQr > 0 && (
+            <section className="card toolbar" aria-labelledby="download-title">
+              <h2 id="download-title">Descargar QR</h2>
+              <p className="muted">Cada archivo se llama código_apellido_nombre.png y es de alta resolución (1024 × 1024 px) con margen blanco.</p>
+              <label className="check">
+                <input type="checkbox" checked={allPageSelected} onChange={togglePage} disabled={downloadable.length === 0} />
+                Seleccionar los de esta página
+              </label>
+              <div className="form__actions">
+                <button type="button" className="btn btn--primary" onClick={() => startZip([...selected])} disabled={selected.size === 0 || zipBusy}>
+                  Descargar seleccionados ({selected.size})
+                </button>
+                <button type="button" className="btn btn--primary" onClick={() => startZip(null)} disabled={zipBusy}>
+                  Descargar todos ({summary.withQr})
+                </button>
+                {selected.size > 0 && (
+                  <button type="button" className="btn btn--secondary" onClick={() => setSelected(new Set())}>
+                    Quitar selección
+                  </button>
+                )}
+              </div>
+
+              {job?.status === "running" && (
+                <div role="status" className="progress" aria-live="polite">
+                  <p>
+                    Preparando el ZIP: {job.done} de {job.total} QR ({percent} %)
+                  </p>
+                  <progress max={job.total} value={job.done} aria-label="Avance del ZIP" />
+                  <p className="muted">Puedes seguir usando la página; la descarga empezará sola.</p>
+                </div>
+              )}
+              {job?.status === "done" && (
+                <div className="alert alert--ok" role="status">
+                  <span aria-hidden="true">✔</span>
+                  <div>
+                    <p className="alert__title">
+                      ZIP listo: {job.total} QR{job.size ? ` (${formatBytes(job.size)})` : ""}.
+                    </p>
+                    {job.skipped > 0 && <p>Se omitieron {job.skipped} invitados sin QR generado.</p>}
+                    <p>
+                      Si la descarga no empezó,{" "}
+                      <a href={`/api/qr-zip/${job.id}/download`} download>
+                        Descargar ZIP
+                      </a>
+                      .
+                    </p>
+                  </div>
+                </div>
+              )}
+              {job?.status === "failed" && (
+                <p className="alert alert--error" role="alert">
+                  <span aria-hidden="true">✖</span> {job.error ?? "No se pudo generar el ZIP. Inténtalo de nuevo."}
+                </p>
+              )}
+            </section>
+          )}
+
           <ul className="qr-grid">
             {data.guests.map((g) => (
               <li key={g.id} className="card qr-card">
@@ -183,6 +318,17 @@ export function CodesPage({ onSessionExpired }: Props) {
                   <p className="muted">
                     {g.totalPasses} {g.totalPasses === 1 ? "pase" : "pases"}
                   </p>
+                  {g.code && g.qrGeneratedAt && (
+                    <>
+                      <label className="check">
+                        <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggle(g.id)} aria-label={`Seleccionar a ${g.firstName} ${g.lastName}`} />
+                        Seleccionar
+                      </label>
+                      <a href={`/api/guests/${g.id}/qr/download`} download className="btn btn--secondary" aria-label={`Descargar PNG de ${g.firstName} ${g.lastName}`}>
+                        Descargar PNG
+                      </a>
+                    </>
+                  )}
                   {g.code && !archived && (
                     <button
                       type="button"
