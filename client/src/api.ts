@@ -96,3 +96,23 @@ export interface ImportReport {
   issuesTruncated: boolean;
   preview: ImportPreviewRow[];
 }
+
+export interface CodeGuest {
+  id: string;
+  firstName: string;
+  lastName: string;
+  /** Código de 10 dígitos (texto); null si aún no se asignó. */
+  code: string | null;
+  totalPasses: number;
+  remainingPasses: number;
+  /** Cuándo se generó el QR; null si aún no hay QR. */
+  qrGeneratedAt: string | null;
+}
+
+export interface GuestPage {
+  guests: CodeGuest[];
+  page: number;
+  pageSize: number;
+  total: number;
+  summary: { total: number; withCode: number; withQr: number };
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AdminLayout } from "./AdminLayout";
 import { api, type SessionUser } from "./api";
+import { CodesPage } from "./CodesPage";
 import { EventFormPage } from "./EventFormPage";
 import { EventsPage } from "./EventsPage";
 import { ImportPage } from "./ImportPage";
@@ -64,6 +65,7 @@ export function App() {
         <Route path="/eventos/nuevo" element={<EventFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/editar" element={<EventFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/importar" element={<ImportPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/codigos" element={<CodesPage onSessionExpired={sessionExpired} />} />
         <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
         <Route path="*" element={<Navigate to="/eventos" replace />} />
       </Route>

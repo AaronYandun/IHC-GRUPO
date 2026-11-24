@@ -2,6 +2,7 @@ import { Router, type NextFunction, type Request, type RequestHandler, type Resp
 import multer from "multer";
 import { requireAuth, requireRole } from "../auth/middleware.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
+import { generateUniqueCodes, retryOnCodeCollision } from "../codes/generate.js";
 import { idParamSchema, sendValidationError } from "../http.js";
 import { MAX_FILE_BYTES, MAX_FILE_LABEL } from "../import/limits.js";
 import { buildTemplate, TEMPLATE_FILENAME, XLSX_CONTENT_TYPE } from "../import/template.js";
@@ -107,33 +108,39 @@ export function guestImportRouter(prisma: PrismaClient): Router {
     if (!ctx) return;
 
     try {
-      const result = await prisma.$transaction(
-        async (tx) => {
-          // Un solo import a la vez por evento: evita duplicados si se envía dos veces
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${ctx.eventId}))`;
-          const existing = await tx.guest.findMany({
-            where: { eventId: ctx.eventId },
-            select: { firstName: true, lastName: true, email: true, phone: true },
-          });
-          const { report, valid } = analyzeGuests(ctx.tab, existing);
-          if (valid.length === 0) return { report, imported: 0 };
-
-          for (let i = 0; i < valid.length; i += IMPORT_CHUNK) {
-            await tx.guest.createMany({
-              data: valid.slice(i, i + IMPORT_CHUNK).map((g) => ({
-                eventId: ctx.eventId,
-                firstName: g.firstName,
-                lastName: g.lastName,
-                email: g.email,
-                phone: g.phone,
-                totalPasses: g.passes,
-                remainingPasses: g.passes,
-              })),
+      const result = await retryOnCodeCollision(() =>
+        prisma.$transaction(
+          async (tx) => {
+            // Un solo import a la vez por evento: evita duplicados si se envía dos veces
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${ctx.eventId}))`;
+            const existing = await tx.guest.findMany({
+              where: { eventId: ctx.eventId },
+              select: { firstName: true, lastName: true, email: true, phone: true },
             });
-          }
-          return { report, imported: valid.length };
-        },
-        { timeout: 60_000, maxWait: 10_000 },
+            const { report, valid } = analyzeGuests(ctx.tab, existing);
+            if (valid.length === 0) return { report, imported: 0 };
+  
+            // Cada invitado recibe su código único de 10 dígitos al crearse (HU-08)
+            const codes = await generateUniqueCodes(tx, valid.length);
+  
+            for (let i = 0; i < valid.length; i += IMPORT_CHUNK) {
+              await tx.guest.createMany({
+                data: valid.slice(i, i + IMPORT_CHUNK).map((g, n) => ({
+                  code: codes[i + n]!,
+                  eventId: ctx.eventId,
+                  firstName: g.firstName,
+                  lastName: g.lastName,
+                  email: g.email,
+                  phone: g.phone,
+                  totalPasses: g.passes,
+                  remainingPasses: g.passes,
+                })),
+              });
+            }
+            return { report, imported: valid.length };
+          },
+          { timeout: 60_000, maxWait: 10_000 },
+        ),
       );
 
       if (result.imported === 0) {
@@ -142,6 +149,7 @@ export function guestImportRouter(prisma: PrismaClient): Router {
       }
       res.status(201).json({
         imported: result.imported,
+        codesAssigned: result.imported,
         skipped: result.report.invalidRows,
         totalPasses: result.report.totalPasses,
       });

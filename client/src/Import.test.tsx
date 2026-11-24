@@ -251,7 +251,8 @@ describe("confirmar la importación", () => {
     expect(ok.textContent).toContain("✔");
     expect(ok.textContent).toContain("Se importaron 2 invitados (4 pases).");
     expect(ok.textContent).toContain("Se omitieron 2 filas con errores.");
-    expect(ok.textContent).toContain("sin código");
+    expect(ok.textContent).toContain("Cada invitado ya tiene su código de 10 dígitos");
+    expect(screen.getByRole("link", { name: "Ver códigos y QR" }).getAttribute("href")).toBe("/eventos/e1/codigos");
     const sent = calls.find((c) => c.key === "POST /api/events/e1/import")!.body as FormData;
     expect((sent.get("file") as File).name).toBe("lista.xlsx");
     expect(screen.queryByRole("heading", { name: "3. Revisa y confirma" })).toBeNull();

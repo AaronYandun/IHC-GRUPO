@@ -153,7 +153,7 @@ export function ImportPage({ onSessionExpired }: Props) {
               Se importaron {done.imported} {done.imported === 1 ? "invitado" : "invitados"} ({done.totalPasses} {done.totalPasses === 1 ? "pase" : "pases"}).
             </p>
             {done.skipped > 0 && <p>Se omitieron {done.skipped} filas con errores.</p>}
-            <p>Los invitados quedan guardados sin código; el código de 10 dígitos y el QR se generarán cuando esa función esté disponible.</p>
+            <p>Cada invitado ya tiene su código de 10 dígitos. Genera los QR desde «Códigos y QR».</p>
           </div>
         </section>
       )}
@@ -195,7 +195,10 @@ export function ImportPage({ onSessionExpired }: Props) {
           <button type="button" className="btn btn--secondary" onClick={reset}>
             Importar otro archivo
           </button>
-          <Link to="/eventos" className="btn btn--primary">
+          <Link to={`/eventos/${id}/codigos`} className="btn btn--primary">
+            Ver códigos y QR
+          </Link>
+          <Link to="/eventos" className="btn btn--secondary">
             Volver a eventos
           </Link>
         </div>

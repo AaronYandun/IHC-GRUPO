@@ -166,7 +166,7 @@ describe.skipIf(!prisma)("HU-04, HU-05, HU-06 importación de invitados", () => 
   });
 
   describe("importación", () => {
-    it("importa solo las filas válidas, con los pases completos y sin código todavía", async () => {
+    it("importa solo las filas válidas, con los pases completos y un código de 10 dígitos cada una", async () => {
       const id = await newEvent("Importar");
       const file = await makeXlsx(
         sample(
@@ -178,11 +178,13 @@ describe.skipIf(!prisma)("HU-04, HU-05, HU-06 importación de invitados", () => 
       );
       const res = await doImport(id, file);
       expect(res.status).toBe(201);
-      expect(res.body).toEqual({ imported: 2, skipped: 2, totalPasses: 4 });
+      expect(res.body).toEqual({ imported: 2, codesAssigned: 2, skipped: 2, totalPasses: 4 });
 
       const guests = await guestsOf(id);
       expect(guests.map((g) => `${g.firstName} ${g.lastName}`)).toEqual(["María Peña", "Luis Ejemplo"]);
-      expect(guests[0]).toMatchObject({ email: "maria@correo.test", phone: "0990000001", totalPasses: 3, remainingPasses: 3, active: true, code: null });
+      expect(guests[0]).toMatchObject({ email: "maria@correo.test", phone: "0990000001", totalPasses: 3, remainingPasses: 3, active: true, qrGeneratedAt: null });
+      for (const g of guests) expect(g.code).toMatch(/^[0-9]{10}$/);
+      expect(new Set(guests.map((g) => g.code)).size).toBe(guests.length);
       expect(guests[1]).toMatchObject({ email: null, phone: null, totalPasses: 1, remainingPasses: 1 });
     });
 

@@ -11,7 +11,7 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 | 2 | Login y roles | HU-01, HU-02 (mínima: admin/staff) | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
 | 3 | Eventos | HU-03 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
 | 4 | Plantilla e importación de Excel | HU-04, HU-05, HU-06 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
-| 5 | Códigos y QR | HU-08, HU-09 | ⏳ pendiente |
+| 5 | Códigos y QR | HU-08, HU-09 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
 | 6 | Descarga PNG y ZIP | HU-10a, HU-32 | ⏳ pendiente |
 | 7 | Escaneo y descuento de pases | HU-14, HU-15, HU-16, HU-17, HU-18, HU-20 | ⏳ pendiente |
 | 8 | Invitados, listado y Excel con códigos | HU-07, HU-11 | ⏳ pendiente |
@@ -33,6 +33,9 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
   - **Decisión:** `guests.code` pasó a ser opcional (NULL). Los invitados se importan **sin código**; la Fase 5 debe asignar código a todo invitado con `code IS NULL` (en lote y automáticamente al importar o agregar uno). Un código ya presente en el Excel (supuesto del Taller) no está soportado: la plantilla no trae esa columna.
   - **Reglas de validación:** nombres y apellidos obligatorios (máx. 80); correo opcional y válido; teléfono opcional (7 a 15 dígitos); pases entero de 1 a 100. **Duplicado** = mismo correo, o mismos nombres + apellidos + teléfono (sin tildes ni mayúsculas), dentro del archivo o ya registrado en el evento. Las filas vacías entre datos se reportan y se ignoran.
   - **Pendiente para la Fase 8 (exportar Excel con códigos):** neutralizar celdas que empiecen con `=`, `+`, `-` o `@` al exportar (inyección de fórmulas). **Fase 13:** revisar el riesgo de archivos .xlsx comprimidos maliciosos (hoy solo se limita el tamaño y las filas).
+- **Fase 5:** cada invitado recibe un código de 10 dígitos al importarse (aleatorio con `crypto.randomInt`, texto con ceros a la izquierda, único en todo el sistema: se descartan los que ya existen y la restricción única de la base es la última barrera, con reintento). La pantalla «Códigos y QR» (`/eventos/:id/codigos`) muestra el resumen, genera en lote los códigos y QR pendientes y permite regenerar el QR de una persona. El QR es un PNG (corrección de errores Q, margen de 4 módulos) que contiene **solo el código**; se dibuja al pedirlo (`GET /api/guests/:id/qr.png?size=`) y la base guarda únicamente `qr_generated_at`, así nunca puede quedar un QR distinto del código. Regenerar actualiza esa fecha y deja código e imagen idénticos. Las pruebas decodifican el PNG como lo haría una cámara.
+  - La lista de invitados de esta fase es mínima (paginada de 20 en 20, con código y QR). El listado completo con filtros, edición y exportación es de la Fase 8 y se construye sobre `GET /api/events/:id/guests`.
+  - Un QR exige haber sido generado: el endpoint de imagen responde 404 si el invitado no tiene código o su QR no se generó. Solo el administrador ve códigos y QR.
 - **Fase 6:** HU-32 sin la "credencial completa" (depende de la Fase 9). El ZIP grande en segundo plano con progreso se construye aquí con una solución simple y se endurece en la Fase 13.
 - **Fase 7:** descuento atómico en una sola sentencia SQL (`UPDATE ... SET passes_remaining = passes_remaining - 1 WHERE ... AND passes_remaining > 0 RETURNING ...`). Escaneo de 1 persona; las varias personas llegan en la Fase 10.
 - **Fase 9:** diseños: una por hoja, 8 por hoja A4, tarjeta 85 x 54 mm; registro de impresiones; filtro "pendientes de imprimir"; PDF en servidor con Puppeteer para lotes grandes. Habilita la "credencial completa en PNG" de HU-32.

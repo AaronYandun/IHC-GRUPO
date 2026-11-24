@@ -35,7 +35,7 @@ Documentos de referencia (en orden de prioridad):
 │   ├── historias-nuevas.md
 │   └── plan-de-fases.md
 ├── client/                   # React + Vite + TypeScript
-│   └── src/                  # main.tsx, App.tsx (rutas), páginas (EventsPage, ImportPage, UsersPage...), api.ts, styles.css, pruebas *.test.tsx
+│   └── src/                  # main.tsx, App.tsx (rutas), páginas (EventsPage, ImportPage, CodesPage, UsersPage...), api.ts, styles.css, pruebas *.test.tsx
 └── server/                   # Express + TypeScript (ESM, NodeNext: imports con extensión .js)
     ├── prisma.config.ts      # lee el .env de la raíz
     ├── prisma/               # schema.prisma y migrations/
@@ -44,8 +44,10 @@ Documentos de referencia (en orden de prioridad):
         ├── app.ts            # createApp(): middlewares y rutas
         ├── auth/             # contraseñas (bcrypt), sesiones, middleware de roles, esquemas Zod
         ├── events/           # esquemas Zod de eventos y su prueba de integración
+        ├── codes/            # generador de códigos de 10 dígitos únicos (+ pruebas)
+        ├── qr/               # render del QR en PNG
         ├── import/           # plantilla, lectura de xlsx/csv, validación de invitados (+ pruebas)
-        ├── routes/           # auth.ts, users.ts, events.ts y guestImport.ts (plantilla y importación)
+        ├── routes/           # auth.ts, users.ts, events.ts guestImport.ts (plantilla e importación) y guests.ts (códigos, QR)
         ├── scripts/          # seed-admin.ts (administrador inicial)
         ├── db.ts             # cliente Prisma (adaptador pg) y ping
         ├── config/env.ts     # validación del entorno con Zod
@@ -84,7 +86,7 @@ Las pruebas que usan la base (`*.integration.test.ts` y `db.schema.test.ts`) se 
 - Cada fase termina con: (1) pruebas automáticas pasando, (2) un resumen corto de lo hecho, (3) la lista de pruebas manuales que debe hacer el usuario y (4) un commit de Git.
 
 **Códigos y QR**
-- El código de 10 dígitos se guarda como texto (`CHAR(10)`, NULL hasta que se asigna en la Fase 5), **nunca como número**, para conservar los ceros a la izquierda. Es único en todo el sistema, aleatorio criptográfico (`crypto.randomInt`, no `Math.random`) y no secuencial.
+- El código de 10 dígitos se guarda como texto (`CHAR(10)`), **nunca como número**, para conservar los ceros a la izquierda. Es único en todo el sistema, aleatorio criptográfico (`crypto.randomInt`, no `Math.random`) y no secuencial.
 - El QR contiene **solo el código**, nunca datos personales.
 
 **Pases**

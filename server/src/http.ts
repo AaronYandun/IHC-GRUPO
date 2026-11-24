@@ -7,9 +7,19 @@ export function sendValidationError(res: Response, error: ZodError, summary?: st
   res.status(400).json({ error: summary ?? details[0]?.message ?? "Datos inválidos", details });
 }
 
-/** ¿Es el error de restricción única de Prisma (P2002)? */
+/**
+ * ¿Es un error de restricción única? Prisma lo reporta como P2002 en consultas normales
+ * y como P2010 (con el código 23505 de PostgreSQL) en consultas SQL directas.
+ */
 export function isUniqueViolation(err: unknown): boolean {
-  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "P2002";
+  if (typeof err !== "object" || err === null) return false;
+  const { code, message, meta } = err as { code?: unknown; message?: unknown; meta?: unknown };
+  if (code === "P2002") return true;
+  if (code === "P2010") {
+    const detail = `${String(message ?? "")} ${JSON.stringify(meta ?? {})}`;
+    return /23505|UniqueConstraintViolation|duplicate key/i.test(detail);
+  }
+  return false;
 }
 
 /** Parámetro `:id` de la ruta: debe ser un UUID. */

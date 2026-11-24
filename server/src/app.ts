@@ -7,6 +7,7 @@ import type { PrismaClient } from "./generated/prisma/client.js";
 import { authRouter } from "./routes/auth.js";
 import { eventsRouter } from "./routes/events.js";
 import { guestImportRouter } from "./routes/guestImport.js";
+import { guestsRouter } from "./routes/guests.js";
 import { usersRouter } from "./routes/users.js";
 
 export interface AppDeps {
@@ -47,6 +48,7 @@ export function createApp(deps: AppDeps): Express {
   app.use("/api/events", eventsRouter(deps.prisma));
   // Las rutas de importación declaran su propia protección (ver guestImport.ts)
   app.use("/api", guestImportRouter(deps.prisma));
+  app.use("/api", guestsRouter(deps.prisma));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Recurso no encontrado" });
