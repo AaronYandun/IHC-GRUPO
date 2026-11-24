@@ -1,55 +1,56 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AdminHome } from "./AdminHome";
+import { api, type SessionUser } from "./api";
+import { LoginForm } from "./LoginForm";
+import { StaffHome } from "./StaffHome";
 
-type ApiState = "checking" | "ok" | "degraded" | "down";
-
-interface Health {
-  status: string;
-  database: string;
-}
-
-/** Consulta el estado de la API. Devuelve "down" si no hay respuesta. */
-export async function fetchApiState(fetcher: typeof fetch = fetch): Promise<ApiState> {
-  try {
-    const res = await fetcher("/api/health");
-    const body = (await res.json()) as Health;
-    if (res.ok && body.status === "ok") return "ok";
-    return "degraded";
-  } catch {
-    return "down";
-  }
-}
-
-// Texto + icono + color: el estado nunca depende solo del color
-const MESSAGES: Record<ApiState, { icon: string; text: string }> = {
-  checking: { icon: "…", text: "Comprobando conexión con el servidor" },
-  ok: { icon: "✔", text: "Servidor y base de datos funcionando" },
-  degraded: { icon: "!", text: "El servidor responde, pero la base de datos no está disponible" },
-  down: { icon: "✖", text: "No hay conexión con el servidor" },
-};
+type AuthState = { status: "loading" } | { status: "anonymous"; notice?: string } | { status: "authenticated"; user: SessionUser };
 
 export function App() {
-  const [state, setState] = useState<ApiState>("checking");
+  const [auth, setAuth] = useState<AuthState>({ status: "loading" });
 
+  // Al abrir la app se consulta si ya hay una sesión vigente (cookie)
   useEffect(() => {
     let active = true;
-    fetchApiState().then((s) => active && setState(s));
+    api<{ user: SessionUser }>("/auth/me")
+      .then(({ user }) => active && setAuth({ status: "authenticated", user }))
+      // 401 es lo normal sin sesión; ante cualquier otro error también se muestra el login
+      .catch(() => active && setAuth({ status: "anonymous" }));
     return () => {
       active = false;
     };
   }, []);
 
-  const { icon, text } = MESSAGES[state];
+  const logout = useCallback(async () => {
+    try {
+      await api("/auth/logout", { method: "POST" });
+    } catch {
+      /* si no hay red igualmente se vuelve al login; la sesión caduca sola */
+    }
+    setAuth({ status: "anonymous" });
+  }, []);
 
-  return (
-    <main className="app">
-      <h1>QR Eventos</h1>
-      <p className="subtitle">Generación y validación de códigos QR para eventos</p>
-      <div className={`status status--${state}`} role="status" aria-live="polite">
-        <span className="status__icon" aria-hidden="true">
-          {icon}
-        </span>
-        <span className="status__text">{text}</span>
-      </div>
-    </main>
+  const sessionExpired = useCallback(
+    () => setAuth({ status: "anonymous", notice: "Tu sesión expiró. Inicia sesión de nuevo." }),
+    [],
+  );
+
+  if (auth.status === "loading") {
+    return (
+      <main className="app">
+        <p role="status">Cargando…</p>
+      </main>
+    );
+  }
+
+  if (auth.status === "anonymous") {
+    return <LoginForm notice={auth.notice} onLogin={(user) => setAuth({ status: "authenticated", user })} />;
+  }
+
+  // Cada rol ve solo su pantalla. El servidor vuelve a validar el rol en cada petición.
+  return auth.user.role === "ADMIN" ? (
+    <AdminHome user={auth.user} onLogout={logout} onSessionExpired={sessionExpired} />
+  ) : (
+    <StaffHome user={auth.user} onLogout={logout} />
   );
 }

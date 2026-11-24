@@ -1,9 +1,19 @@
+import cookieParser from "cookie-parser";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import helmet from "helmet";
+import { loadSession } from "./auth/middleware.js";
+import type { SessionConfig } from "./auth/sessions.js";
+import type { PrismaClient } from "./generated/prisma/client.js";
+import { authRouter } from "./routes/auth.js";
+import { usersRouter } from "./routes/users.js";
 
 export interface AppDeps {
+  prisma: PrismaClient;
   /** Comprueba la conexión a la base de datos; lanza si falla. */
   pingDb: () => Promise<void>;
+  session: SessionConfig;
+  /** Cookies solo por HTTPS (producción). */
+  secureCookies: boolean;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -11,6 +21,13 @@ export function createApp(deps: AppDeps): Express {
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(express.json({ limit: "100kb" }));
+  app.use(cookieParser());
+
+  // Las respuestas de la API llevan datos de sesión: que ningún caché las guarde
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
 
   app.get("/api/health", async (_req, res) => {
     try {
@@ -21,6 +38,10 @@ export function createApp(deps: AppDeps): Express {
       res.status(503).json({ status: "degraded", database: "down" });
     }
   });
+
+  app.use("/api", loadSession(deps.prisma, deps.session, deps.secureCookies));
+  app.use("/api/auth", authRouter(deps.prisma, deps.session, deps.secureCookies));
+  app.use("/api/users", usersRouter(deps.prisma));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Recurso no encontrado" });

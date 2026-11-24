@@ -1,30 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createPrisma, pingDatabase } from "./db.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
+import { connectTestDb } from "./test/db.js";
 
 // Pruebas de integración: necesitan PostgreSQL con las migraciones aplicadas.
 // Si la base no responde se omiten y se avisa en consola (no es un "pasó" real).
-async function connect(): Promise<PrismaClient | null> {
-  const url = process.env.DATABASE_URL;
-  if (!url) return null;
-  const prisma = createPrisma(url);
-  try {
-    await Promise.race([
-      pingDatabase(prisma),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000)),
-    ]);
-    return prisma;
-  } catch {
-    await prisma.$disconnect().catch(() => {});
-    return null;
-  }
-}
-
-const prisma = await connect();
-if (!prisma) {
-  console.warn("⚠ Pruebas de base de datos OMITIDAS: PostgreSQL no responde (¿docker compose up?).");
-}
+const prisma = await connectTestDb("esquema");
 
 describe.skipIf(!prisma)("esquema de base de datos", () => {
   const db = prisma as PrismaClient;

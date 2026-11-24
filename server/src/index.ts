@@ -4,7 +4,12 @@ import { createPrisma, pingDatabase } from "./db.js";
 
 const env = loadEnv();
 const prisma = createPrisma(env.DATABASE_URL);
-const app = createApp({ pingDb: () => pingDatabase(prisma) });
+const app = createApp({
+  prisma,
+  pingDb: () => pingDatabase(prisma),
+  session: { idleMinutes: env.SESSION_IDLE_MINUTES, maxHours: env.SESSION_MAX_HOURS },
+  secureCookies: env.NODE_ENV === "production",
+});
 
 const server = app.listen(env.SERVER_PORT, () => {
   console.log(`API escuchando en http://localhost:${env.SERVER_PORT}`);

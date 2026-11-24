@@ -38,9 +38,28 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  scans Scan[]
+  scans    Scan[]
+  sessions Session[]
 
   @@map("users")
+}
+
+// Sesión de login. Se guarda solo el hash SHA-256 del token que viaja en la cookie.
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique @map("token_hash") @db.Char(64)
+  userId     String   @map("user_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+  // Última actividad: la sesión caduca por inactividad respecto a este valor
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  // Límite absoluto, sin importar la actividad
+  expiresAt  DateTime @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
 }
 
 model Event {

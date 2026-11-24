@@ -10,6 +10,10 @@ const envSchema = z.object({
     .string({ error: "Falta DATABASE_URL en el archivo .env" })
     .min(1, "DATABASE_URL no puede estar vacía")
     .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL debe empezar con postgresql://"),
+  // La sesión caduca tras estos minutos sin actividad...
+  SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
+  // ...y, pase lo que pase, tras estas horas desde el inicio de sesión
+  SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(168).default(12),
 });
 
 export type Env = z.infer<typeof envSchema>;

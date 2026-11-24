@@ -41,7 +41,10 @@ Documentos de referencia (en orden de prioridad):
     ├── prisma/               # schema.prisma y migrations/
     └── src/
         ├── index.ts          # arranque del servidor
-        ├── app.ts            # createApp(): middlewares y rutas (/api/health)
+        ├── app.ts            # createApp(): middlewares y rutas
+        ├── auth/             # contraseñas (bcrypt), sesiones, middleware de roles, esquemas Zod
+        ├── routes/           # auth.ts (login/logout/me) y users.ts (gestión de Staff)
+        ├── scripts/          # seed-admin.ts (administrador inicial)
         ├── db.ts             # cliente Prisma (adaptador pg) y ping
         ├── config/env.ts     # validación del entorno con Zod
         ├── generated/        # cliente Prisma generado (no se versiona)
@@ -57,6 +60,7 @@ npm install                 # instala todo y genera el cliente de Prisma
 Copy-Item .env.example .env # primera vez; luego edita las claves de .env
 npm run db:up               # levanta PostgreSQL con Docker Compose (espera a que esté listo)
 npm run db:migrate          # aplica migraciones (prisma migrate dev)
+npm run db:seed             # crea el administrador inicial (ADMIN_USERNAME / ADMIN_PASSWORD del .env)
 npm run dev:server          # API en http://localhost:3000
 npm run dev:client          # cliente en http://localhost:5173 (proxy /api -> 3000)
 npm test                    # Vitest en server y client
@@ -66,7 +70,7 @@ npm run db:studio           # explorador visual de la base
 npm run db:down             # apaga PostgreSQL (los datos quedan en el volumen)
 ```
 
-Las pruebas que usan la base (`server/src/db.schema.test.ts`) se **omiten con aviso** si PostgreSQL no responde; para que cuenten hay que correr `npm run db:up` y `npm run db:migrate` antes.
+Las pruebas que usan la base (`*.integration.test.ts` y `db.schema.test.ts`) se **omiten con aviso** si PostgreSQL no responde; para que cuenten hay que correr `npm run db:up` y `npm run db:migrate` antes.
 
 ## Reglas del proyecto
 
