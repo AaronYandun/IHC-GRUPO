@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { once } from "node:events";
-import archiver from "archiver";
+import archiver, { type Archiver } from "archiver";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { qrFileName, zipFileName } from "./filenames.js";
 import { QR_DOWNLOAD_SIZE, renderQrPng } from "./render.js";
@@ -169,28 +169,30 @@ export class ZipJobs {
   }
 
   private async run(job: Job, guests: { code: string; firstName: string; lastName: string }[]): Promise<void> {
+    let output: fs.WriteStream | undefined;
+    let archive: Archiver | undefined;
     try {
       await fsp.mkdir(this.dir, { recursive: true });
-      const output = fs.createWriteStream(job.filePath);
+      const out = (output = fs.createWriteStream(job.filePath));
       // Los PNG ya vienen comprimidos: se guardan tal cual (store), mucho más rápido
-      const archive = archiver("zip", { store: true });
-      const closed = once(output, "close");
+      const arc = (archive = archiver("zip", { store: true }));
+      const closed = once(out, "close");
       const failed = new Promise<never>((_, reject) => {
-        archive.on("error", reject);
-        output.on("error", reject);
+        arc.on("error", reject);
+        out.on("error", reject);
       });
-      archive.pipe(output);
+      arc.pipe(out);
 
       const work = (async () => {
         for (const g of guests) {
           const png = await this.render(g.code, QR_DOWNLOAD_SIZE);
-          const added = once(archive, "entry"); // espera a que el archivo se procese (evita acumular memoria)
-          archive.append(png, { name: qrFileName(g.code, g.lastName, g.firstName) });
+          const added = once(arc, "entry"); // espera a que el archivo se procese (evita acumular memoria)
+          arc.append(png, { name: qrFileName(g.code, g.lastName, g.firstName) });
           await added;
           job.done++;
           if (job.done % YIELD_EVERY === 0) await new Promise((r) => setImmediate(r));
         }
-        await archive.finalize();
+        await arc.finalize();
         await closed;
       })();
       // Si falla uno, el otro no debe quedar como error sin atender
@@ -202,9 +204,17 @@ export class ZipJobs {
       job.status = "done";
     } catch (err) {
       console.error("Error al generar el ZIP de QR:", err);
-      job.status = "failed";
+      // Primero se cierra y borra el archivo parcial; solo después se marca el fallo,
+      // para que quien vea «failed» ya no encuentre restos en el disco
+      archive?.abort();
+      if (output && !output.closed) {
+        const closed = once(output, "close");
+        output.destroy();
+        await closed.catch(() => {});
+      }
+      await fsp.rm(job.filePath, { force: true, maxRetries: 5, retryDelay: 20 }).catch(() => {});
       job.error = "No se pudo generar el ZIP. Inténtalo de nuevo.";
-      await fsp.rm(job.filePath, { force: true }).catch(() => {});
+      job.status = "failed";
     } finally {
       job.finishedAt = Date.now();
     }
