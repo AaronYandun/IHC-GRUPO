@@ -9,7 +9,7 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 | 0 | Preparación: lectura de historias, `CLAUDE.md`, docs | — | ✅ hecha |
 | 1 | Base del proyecto y base de datos | Monorepo, Docker Compose, Prisma, Vitest, esquema inicial; base de HU-25 (responsive) | ✅ hecha |
 | 2 | Login y roles | HU-01, HU-02 (mínima: admin/staff) | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
-| 3 | Eventos | HU-03 | ⏳ pendiente |
+| 3 | Eventos | HU-03 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
 | 4 | Plantilla e importación de Excel | HU-04, HU-05, HU-06 | ⏳ pendiente |
 | 5 | Códigos y QR | HU-08, HU-09 | ⏳ pendiente |
 | 6 | Descarga PNG y ZIP | HU-10a, HU-32 | ⏳ pendiente |
@@ -27,6 +27,8 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
   - Verificada con Docker Desktop: migración `init` aplicada, sin diferencias entre migración y esquema, 25 pruebas del servidor (incluidas las de `db.schema.test.ts`) y 5 del cliente pasando, y `/api/health` responde `{"status":"ok","database":"up"}`.
 - **Fase 2:** versión mínima de roles. El Staff solo ve la pantalla de verificación (aún un aviso, el escaneo es de la Fase 7); el Administrador ve todo. Bcrypt (costo 12), sesión en cookie httpOnly + SameSite=Lax (Secure en producción) guardada en la tabla `sessions` con solo el hash del token, caducidad por 30 min de inactividad y 12 h máximo (configurable en `.env`), error de login genérico. El administrador crea Staff, lista usuarios y activa/desactiva Staff (desactivar cierra sus sesiones). Administrador inicial con `npm run db:seed` (ADMIN_USERNAME/ADMIN_PASSWORD del `.env`).
   - Fuera de alcance, para después: restablecer contraseña, cambiar la propia contraseña, bloqueo por intentos fallidos (Fase 13), crear otros administradores.
+- **Fase 3:** solo el administrador gestiona eventos (nombre, fecha y hora, lugar). Se pueden crear, editar, desactivar/activar, archivar y restaurar; **no hay borrado** para no perder invitados ni historial. Un evento archivado no se edita hasta restaurarlo. La lista oculta los archivados salvo con el filtro «Archivados». El cliente incorpora react-router (`/eventos`, `/eventos/nuevo`, `/eventos/:id/editar`, `/usuarios`) y una barra de navegación para el administrador.
+  - Fuera de alcance: el Staff elige el evento activo en la Fase 7 (HU-14); conteos de invitados por evento llegan con la importación (Fase 4).
 - **Fase 6:** HU-32 sin la "credencial completa" (depende de la Fase 9). El ZIP grande en segundo plano con progreso se construye aquí con una solución simple y se endurece en la Fase 13.
 - **Fase 7:** descuento atómico en una sola sentencia SQL (`UPDATE ... SET passes_remaining = passes_remaining - 1 WHERE ... AND passes_remaining > 0 RETURNING ...`). Escaneo de 1 persona; las varias personas llegan en la Fase 10.
 - **Fase 9:** diseños: una por hoja, 8 por hoja A4, tarjeta 85 x 54 mm; registro de impresiones; filtro "pendientes de imprimir"; PDF en servidor con Puppeteer para lotes grandes. Habilita la "credencial completa en PNG" de HU-32.

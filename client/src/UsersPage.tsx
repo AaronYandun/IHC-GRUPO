@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, ApiError, type ManagedUser, type SessionUser } from "./api";
-import { Header } from "./Header";
+import { api, type ManagedUser } from "./api";
+import { useErrorHandler } from "./hooks";
 
 interface Props {
-  user: SessionUser;
-  onLogout: () => void;
   /** La API respondió 401: la sesión ya no es válida. */
   onSessionExpired: () => void;
 }
 
-export function AdminHome({ user, onLogout, onSessionExpired }: Props) {
+export function UsersPage({ onSessionExpired }: Props) {
   return (
     <>
-      <Header user={user} onLogout={onLogout} />
-      <main className="app">
-        <h1>Panel del administrador</h1>
-        <UsersPanel onSessionExpired={onSessionExpired} />
-      </main>
+      <h1>Usuarios</h1>
+      <UsersPanel onSessionExpired={onSessionExpired} />
     </>
   );
 }
@@ -25,16 +20,7 @@ function UsersPanel({ onSessionExpired }: { onSessionExpired: () => void }) {
   const [users, setUsers] = useState<ManagedUser[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const handle = useCallback(
-    (err: unknown): string => {
-      if (err instanceof ApiError && err.status === 401) {
-        onSessionExpired();
-        return "";
-      }
-      return err instanceof ApiError ? err.message : "Ocurrió un error inesperado. Intenta de nuevo.";
-    },
-    [onSessionExpired],
-  );
+  const handle = useErrorHandler(onSessionExpired);
 
   const load = useCallback(async () => {
     try {
@@ -52,7 +38,7 @@ function UsersPanel({ onSessionExpired }: { onSessionExpired: () => void }) {
 
   return (
     <section aria-labelledby="users-title">
-      <h2 id="users-title">Usuarios</h2>
+      <h2 id="users-title" className="visually-hidden">Gestión de usuarios Staff</h2>
       <CreateStaffForm onCreated={load} handle={handle} />
 
       {loadError && (

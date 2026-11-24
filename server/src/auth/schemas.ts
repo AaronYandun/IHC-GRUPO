@@ -26,8 +26,4 @@ export const setActiveSchema = z.object({
   active: z.boolean({ error: "Indica si el usuario queda activo o inactivo" }),
 });
 
-export const idParamSchema = z.object({
-  id: z.uuid({ error: "Identificador inválido" }),
-});
-
 export type CreateStaffInput = z.infer<typeof createStaffSchema>;

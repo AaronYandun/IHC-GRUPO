@@ -11,6 +11,17 @@ export interface ManagedUser extends SessionUser {
   createdAt: string;
 }
 
+export type EventStatus = "ACTIVE" | "INACTIVE" | "ARCHIVED";
+
+export interface EventItem {
+  id: string;
+  name: string;
+  /** Fecha y hora en ISO 8601 (UTC). */
+  date: string;
+  venue: string;
+  status: EventStatus;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,

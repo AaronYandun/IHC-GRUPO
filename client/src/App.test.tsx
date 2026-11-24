@@ -1,33 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App } from "./App";
 import { fetchApiState } from "./ConnectionStatus";
+import { admin, HEALTH_OK, mockServer, NO_SESSION, renderApp, staff, type Routes } from "./test-utils";
 
-type Handler = (body: unknown) => { status: number; json?: unknown };
-type Routes = Record<string, Handler>; // clave: "MÉTODO /ruta"
-
-/** Reemplaza fetch por un servidor falso; las rutas no definidas responden 404. */
-function mockServer(routes: Routes) {
-  const calls: { key: string; body: unknown }[] = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init?: RequestInit) => {
-      const key = `${init?.method ?? "GET"} ${url}`;
-      const body = init?.body ? JSON.parse(init.body as string) : undefined;
-      calls.push({ key, body });
-      const handler = routes[key] ?? (() => ({ status: 404, json: { error: "Recurso no encontrado" } }));
-      const { status, json } = handler(body);
-      return { ok: status < 400, status, json: async () => json } as Response;
-    }),
-  );
-  return calls;
-}
-
-const HEALTH_OK: Routes = { "GET /api/health": () => ({ status: 200, json: { status: "ok", database: "up" } }) };
-const NO_SESSION: Routes = { "GET /api/auth/me": () => ({ status: 401, json: { error: "Tu sesión no es válida o expiró." } }) };
-const admin = { id: "1", username: "admin", role: "ADMIN" };
-const staff = { id: "2", username: "staff1", role: "STAFF" };
 const userList = [
   { ...admin, active: true, createdAt: "2026-01-01" },
   { ...staff, active: true, createdAt: "2026-01-02" },
@@ -64,7 +40,7 @@ describe("fetchApiState", () => {
 describe("inicio de sesión", () => {
   it("sin sesión muestra el formulario y el estado del servidor con texto e icono", async () => {
     mockServer({ ...HEALTH_OK, ...NO_SESSION });
-    render(<App />);
+    renderApp();
     expect(await screen.findByRole("button", { name: "Ingresar" })).toBeTruthy();
     expect(screen.getByLabelText("Usuario")).toBeTruthy();
     expect(screen.getByLabelText("Contraseña")).toBeTruthy();
@@ -78,7 +54,7 @@ describe("inicio de sesión", () => {
       ...NO_SESSION,
       "POST /api/auth/login": () => ({ status: 401, json: { error: "Usuario o contraseña incorrectos" } }),
     });
-    render(<App />);
+    renderApp();
     await screen.findByRole("button", { name: "Ingresar" });
     type("Usuario", "alguien");
     type("Contraseña", "mala");
@@ -93,7 +69,7 @@ describe("inicio de sesión", () => {
 
   it("la contraseña está oculta por defecto y se puede mostrar", async () => {
     mockServer({ ...HEALTH_OK, ...NO_SESSION });
-    render(<App />);
+    renderApp();
     await screen.findByRole("button", { name: "Ingresar" });
     const input = screen.getByLabelText("Contraseña") as HTMLInputElement;
     expect(input.type).toBe("password");
@@ -106,15 +82,15 @@ describe("inicio de sesión", () => {
       ...HEALTH_OK,
       ...NO_SESSION,
       "POST /api/auth/login": () => ({ status: 200, json: { user: admin } }),
-      "GET /api/users": () => ({ status: 200, json: { users: userList } }),
+      "GET /api/events": () => ({ status: 200, json: { events: [] } }),
     });
-    render(<App />);
+    renderApp();
     await screen.findByRole("button", { name: "Ingresar" });
     type("Usuario", "admin");
     type("Contraseña", "clave-1234");
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
 
-    expect(await screen.findByRole("heading", { name: "Panel del administrador" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Eventos", level: 1 })).toBeTruthy();
     expect(calls.find((c) => c.key === "POST /api/auth/login")?.body).toEqual({ username: "admin", password: "clave-1234" });
   });
 });
@@ -126,7 +102,7 @@ describe("roles", () => {
       "GET /api/auth/me": () => ({ status: 200, json: { user: admin } }),
       "GET /api/users": () => ({ status: 200, json: { users: userList } }),
     });
-    render(<App />);
+    renderApp("/usuarios");
     expect(await screen.findByRole("heading", { name: "Crear usuario Staff" })).toBeTruthy();
     expect(await screen.findByText("staff1")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Desactivar a staff1" })).toBeTruthy();
@@ -137,10 +113,10 @@ describe("roles", () => {
       ...HEALTH_OK,
       "GET /api/auth/me": () => ({ status: 200, json: { user: staff } }),
     });
-    render(<App />);
+    renderApp();
     expect(await screen.findByRole("heading", { name: "Verificación de ingreso" })).toBeTruthy();
     expect(screen.queryByText("Crear usuario Staff")).toBeNull();
-    expect(screen.queryByText("Panel del administrador")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
     expect(calls.some((c) => c.key.includes("/api/users"))).toBe(false);
   });
 });
@@ -152,7 +128,7 @@ describe("sesión", () => {
       "GET /api/auth/me": () => ({ status: 200, json: { user: staff } }),
       "POST /api/auth/logout": () => ({ status: 204 }),
     });
-    render(<App />);
+    renderApp();
     await screen.findByRole("heading", { name: "Verificación de ingreso" });
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
     expect(await screen.findByRole("button", { name: "Ingresar" })).toBeTruthy();
@@ -165,7 +141,7 @@ describe("sesión", () => {
       "GET /api/auth/me": () => ({ status: 200, json: { user: admin } }),
       "GET /api/users": () => ({ status: 401, json: { error: "Tu sesión no es válida o expiró." } }),
     });
-    render(<App />);
+    renderApp("/usuarios");
     expect(await screen.findByText(/Tu sesión expiró/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ingresar" })).toBeTruthy();
   });
@@ -179,7 +155,7 @@ describe("sesión", () => {
         throw new TypeError("Failed to fetch");
       }),
     );
-    render(<App />);
+    renderApp();
     await screen.findByRole("button", { name: "Ingresar" });
     type("Usuario", "admin");
     type("Contraseña", "algo");
@@ -201,7 +177,7 @@ describe("crear usuario Staff", () => {
       ...baseRoutes,
       "POST /api/users": () => ({ status: 201, json: { user: { id: "3", username: "nuevo", role: "STAFF", active: true } } }),
     });
-    render(<App />);
+    renderApp("/usuarios");
     await screen.findByRole("heading", { name: "Crear usuario Staff" });
     type("Usuario", "nuevo");
     type("Contraseña", "clave-larga-1");
@@ -218,7 +194,7 @@ describe("crear usuario Staff", () => {
       ...baseRoutes,
       "POST /api/users": () => ({ status: 409, json: { error: "Ese nombre de usuario ya existe" } }),
     });
-    render(<App />);
+    renderApp("/usuarios");
     await screen.findByRole("heading", { name: "Crear usuario Staff" });
     type("Usuario", "staff1");
     type("Contraseña", "clave-larga-1");
@@ -240,7 +216,7 @@ describe("crear usuario Staff", () => {
         return { status: 200, json: { user: { ...staff, active } } };
       },
     });
-    render(<App />);
+    renderApp("/usuarios");
     fireEvent.click(await screen.findByRole("button", { name: "Desactivar a staff1" }));
     expect(await screen.findByRole("button", { name: "Activar a staff1" })).toBeTruthy();
     expect(calls.find((c) => c.key === "PATCH /api/users/2")?.body).toEqual({ active: false });
@@ -250,7 +226,7 @@ describe("crear usuario Staff", () => {
 
   it("el administrador no tiene botón para desactivarse a sí mismo", async () => {
     mockServer(baseRoutes);
-    render(<App />);
+    renderApp("/usuarios");
     await screen.findByText("staff1");
     expect(screen.queryByRole("button", { name: /a admin$/ })).toBeNull();
   });

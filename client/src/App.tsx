@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { AdminHome } from "./AdminHome";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AdminLayout } from "./AdminLayout";
 import { api, type SessionUser } from "./api";
+import { EventFormPage } from "./EventFormPage";
+import { EventsPage } from "./EventsPage";
 import { LoginForm } from "./LoginForm";
 import { StaffHome } from "./StaffHome";
+import { UsersPage } from "./UsersPage";
 
 type AuthState = { status: "loading" } | { status: "anonymous"; notice?: string } | { status: "authenticated"; user: SessionUser };
 
@@ -47,10 +51,20 @@ export function App() {
     return <LoginForm notice={auth.notice} onLogin={(user) => setAuth({ status: "authenticated", user })} />;
   }
 
-  // Cada rol ve solo su pantalla. El servidor vuelve a validar el rol en cada petición.
-  return auth.user.role === "ADMIN" ? (
-    <AdminHome user={auth.user} onLogout={logout} onSessionExpired={sessionExpired} />
-  ) : (
-    <StaffHome user={auth.user} onLogout={logout} />
+  // Cada rol ve solo sus pantallas. El servidor vuelve a validar el rol en cada petición.
+  if (auth.user.role === "STAFF") {
+    return <StaffHome user={auth.user} onLogout={logout} />;
+  }
+
+  return (
+    <Routes>
+      <Route element={<AdminLayout user={auth.user} onLogout={logout} />}>
+        <Route path="/eventos" element={<EventsPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/nuevo" element={<EventFormPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/editar" element={<EventFormPage onSessionExpired={sessionExpired} />} />
+        <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
+        <Route path="*" element={<Navigate to="/eventos" replace />} />
+      </Route>
+    </Routes>
   );
 }

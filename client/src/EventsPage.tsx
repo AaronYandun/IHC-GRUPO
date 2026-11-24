@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { api, type EventItem, type EventStatus } from "./api";
+import { formatEventDate } from "./format";
+import { useErrorHandler } from "./hooks";
+
+interface Props {
+  onSessionExpired: () => void;
+}
+
+// Texto + icono + color: el estado nunca depende solo del color
+const STATUS: Record<EventStatus, { label: string; className: string }> = {
+  ACTIVE: { label: "✔ Activo", className: "tag tag--ok" },
+  INACTIVE: { label: "⏸ Inactivo", className: "tag tag--warn" },
+  ARCHIVED: { label: "▣ Archivado", className: "tag tag--off" },
+};
+
+export function EventsPage({ onSessionExpired }: Props) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const handle = useErrorHandler(onSessionExpired);
+
+  const [showArchived, setShowArchived] = useState(false);
+  const [events, setEvents] = useState<EventItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Mensaje que dejó la pantalla anterior (por ejemplo, "Evento creado")
+  const [notice, setNotice] = useState<string | null>((location.state as { notice?: string } | null)?.notice ?? null);
+
+  useEffect(() => {
+    // Se limpia el estado del historial para que el aviso no reaparezca al recargar
+    if (location.state) navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
+
+  const load = useCallback(async () => {
+    setEvents(null);
+    try {
+      const query = showArchived ? "?status=ARCHIVED" : "";
+      const { events } = await api<{ events: EventItem[] }>(`/events${query}`);
+      setEvents(events);
+      setError(null);
+    } catch (err) {
+      setError(handle(err) || null);
+    }
+  }, [showArchived, handle]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function changeStatus(ev: EventItem, status: EventStatus, done: string) {
+    setError(null);
+    setNotice(null);
+    try {
+      await api(`/events/${ev.id}`, { method: "PATCH", body: { status } });
+      setNotice(`${done}: "${ev.name}".`);
+      await load();
+    } catch (err) {
+      setError(handle(err) || null);
+    }
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Eventos</h1>
+        <Link to="/eventos/nuevo" className="btn btn--primary">
+          Nuevo evento
+        </Link>
+      </div>
+
+      <div className="segmented" role="group" aria-label="Filtro de eventos">
+        <button type="button" aria-pressed={!showArchived} onClick={() => setShowArchived(false)}>
+          Activos e inactivos
+        </button>
+        <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived(true)}>
+          Archivados
+        </button>
+      </div>
+
+      {notice && (
+        <p className="alert alert--ok" role="status">
+          <span aria-hidden="true">✔</span> {notice}
+        </p>
+      )}
+      {error && (
+        <p className="alert alert--error" role="alert">
+          <span aria-hidden="true">✖</span> {error}
+        </p>
+      )}
+
+      {!events && !error && <p>Cargando eventos…</p>}
+      {events && events.length === 0 && (
+        <p className="alert alert--info" role="status">
+          <span aria-hidden="true">i</span>{" "}
+          {showArchived ? "No hay eventos archivados." : "Todavía no hay eventos. Crea el primero con «Nuevo evento»."}
+        </p>
+      )}
+
+      <ul className="event-list">
+        {events?.map((ev) => (
+          <li key={ev.id} className="card event">
+            <div className="event__info">
+              <h2 className="event__name">{ev.name}</h2>
+              <span className={STATUS[ev.status].className}>{STATUS[ev.status].label}</span>
+              <p className="event__meta">{formatEventDate(ev.date)}</p>
+              <p className="event__meta">{ev.venue}</p>
+            </div>
+            <div className="event__actions">
+              {ev.status !== "ARCHIVED" && (
+                <Link to={`/eventos/${ev.id}/editar`} className="btn btn--secondary" aria-label={`Editar ${ev.name}`}>
+                  Editar
+                </Link>
+              )}
+              {ev.status === "ACTIVE" && (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  aria-label={`Desactivar ${ev.name}`}
+                  onClick={() => changeStatus(ev, "INACTIVE", "Evento desactivado")}
+                >
+                  Desactivar
+                </button>
+              )}
+              {ev.status === "INACTIVE" && (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  aria-label={`Activar ${ev.name}`}
+                  onClick={() => changeStatus(ev, "ACTIVE", "Evento activado")}
+                >
+                  Activar
+                </button>
+              )}
+              {ev.status !== "ARCHIVED" ? (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  aria-label={`Archivar ${ev.name}`}
+                  onClick={() => changeStatus(ev, "ARCHIVED", "Evento archivado")}
+                >
+                  Archivar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  aria-label={`Restaurar ${ev.name}`}
+                  onClick={() => changeStatus(ev, "INACTIVE", "Evento restaurado como inactivo")}
+                >
+                  Restaurar
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

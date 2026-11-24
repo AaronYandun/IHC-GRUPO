@@ -35,7 +35,7 @@ Documentos de referencia (en orden de prioridad):
 │   ├── historias-nuevas.md
 │   └── plan-de-fases.md
 ├── client/                   # React + Vite + TypeScript
-│   └── src/                  # main.tsx, App.tsx, styles.css, pruebas *.test.tsx
+│   └── src/                  # main.tsx, App.tsx (rutas), páginas (EventsPage, UsersPage...), api.ts, styles.css, pruebas *.test.tsx
 └── server/                   # Express + TypeScript (ESM, NodeNext: imports con extensión .js)
     ├── prisma.config.ts      # lee el .env de la raíz
     ├── prisma/               # schema.prisma y migrations/
@@ -43,7 +43,8 @@ Documentos de referencia (en orden de prioridad):
         ├── index.ts          # arranque del servidor
         ├── app.ts            # createApp(): middlewares y rutas
         ├── auth/             # contraseñas (bcrypt), sesiones, middleware de roles, esquemas Zod
-        ├── routes/           # auth.ts (login/logout/me) y users.ts (gestión de Staff)
+        ├── events/           # esquemas Zod de eventos y su prueba de integración
+        ├── routes/           # auth.ts (login/logout/me), users.ts (Staff) y events.ts (eventos)
         ├── scripts/          # seed-admin.ts (administrador inicial)
         ├── db.ts             # cliente Prisma (adaptador pg) y ping
         ├── config/env.ts     # validación del entorno con Zod

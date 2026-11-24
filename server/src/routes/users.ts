@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { requireAuth, requireRole } from "../auth/middleware.js";
 import { hashPassword } from "../auth/password.js";
-import { createStaffSchema, idParamSchema, setActiveSchema } from "../auth/schemas.js";
+import { createStaffSchema, setActiveSchema } from "../auth/schemas.js";
 import { destroyUserSessions } from "../auth/sessions.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
-import { isUniqueViolation, sendValidationError } from "../http.js";
+import { idParamSchema, isUniqueViolation, sendValidationError } from "../http.js";
 
 // Nunca se devuelve el hash de la contraseña
 const publicUser = { id: true, username: true, role: true, active: true, createdAt: true } as const;
