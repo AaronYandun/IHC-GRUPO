@@ -7,7 +7,7 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 | Fase | Nombre | Historias | Estado |
 |---|---|---|---|
 | 0 | Preparación: lectura de historias, `CLAUDE.md`, docs | — | ✅ hecha |
-| 1 | Base del proyecto y base de datos | Monorepo, Docker Compose, Prisma, Vitest, esquema inicial; base de HU-25 (responsive) | 🔄 código listo; falta verificar la migración y `db.schema.test.ts` contra PostgreSQL real (ver notas) |
+| 1 | Base del proyecto y base de datos | Monorepo, Docker Compose, Prisma, Vitest, esquema inicial; base de HU-25 (responsive) | ✅ hecha |
 | 2 | Login y roles | HU-01, HU-02 (mínima: admin/staff) | ⏳ pendiente |
 | 3 | Eventos | HU-03 | ⏳ pendiente |
 | 4 | Plantilla e importación de Excel | HU-04, HU-05, HU-06 | ⏳ pendiente |
@@ -24,7 +24,7 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 ## Notas de alcance por fase
 
 - **Fase 1:** solo estructura. Sin pantallas de negocio. Esquema Prisma inicial (usuarios, eventos, invitados, escaneos) con `code CHAR(10)` único y restricciones CHECK (código de 10 dígitos, pases restantes entre 0 y el total). Servidor con `/api/health`.
-  - Se marca ✅ cuando `npm run db:up`, `npm run db:migrate` y `npm test` pasen en una máquina con Docker, con las pruebas de `db.schema.test.ts` ejecutándose (no omitidas). En el entorno donde se escribió no había Docker ni PostgreSQL, así que la migración solo se validó con `prisma validate`.
+  - Verificada con Docker Desktop: migración `init` aplicada, sin diferencias entre migración y esquema, 25 pruebas del servidor (incluidas las de `db.schema.test.ts`) y 5 del cliente pasando, y `/api/health` responde `{"status":"ok","database":"up"}`.
 - **Fase 2:** versión mínima de roles. El Staff solo ve el escaneo (aún vacío); el Administrador ve todo. Bcrypt, cookie httpOnly, expiración por inactividad, error de login genérico. Crear usuarios Staff básico.
 - **Fase 6:** HU-32 sin la "credencial completa" (depende de la Fase 9). El ZIP grande en segundo plano con progreso se construye aquí con una solución simple y se endurece en la Fase 13.
 - **Fase 7:** descuento atómico en una sola sentencia SQL (`UPDATE ... SET passes_remaining = passes_remaining - 1 WHERE ... AND passes_remaining > 0 RETURNING ...`). Escaneo de 1 persona; las varias personas llegan en la Fase 10.
