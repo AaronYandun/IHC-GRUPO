@@ -1,0 +1,20 @@
+﻿node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# Secretos y entorno local
+.env
+.env.*
+!.env.example
+
+# Prisma: cliente generado
+server/src/generated/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json

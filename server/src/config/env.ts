@@ -1,0 +1,34 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
+import { z } from "zod";
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  SERVER_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  DATABASE_URL: z
+    .string({ error: "Falta DATABASE_URL en el archivo .env" })
+    .min(1, "DATABASE_URL no puede estar vacía")
+    .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL debe empezar con postgresql://"),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Valida las variables de entorno. Lanza un error legible si algo falta o es inválido. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const detail = result.error.issues
+      .map((i) => `- ${i.path.join(".") || "(env)"}: ${i.message}`)
+      .join("\n");
+    throw new Error(`Configuración de entorno inválida:\n${detail}`);
+  }
+  return result.data;
+}
+
+/** Carga el .env de la raíz del monorepo y valida las variables. */
+export function loadEnv(): Env {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  dotenv.config({ path: path.resolve(here, "../../../.env"), quiet: true });
+  return parseEnv(process.env);
+}

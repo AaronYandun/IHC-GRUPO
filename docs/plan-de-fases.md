@@ -1,0 +1,37 @@
+# Plan de fases
+
+Leyenda: ✅ hecha · ⏳ pendiente · 🔄 en curso
+
+Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pruebas manuales para el usuario y un commit de Git. No se adelantan funciones de fases futuras.
+
+| Fase | Nombre | Historias | Estado |
+|---|---|---|---|
+| 0 | Preparación: lectura de historias, `CLAUDE.md`, docs | — | ✅ hecha |
+| 1 | Base del proyecto y base de datos | Monorepo, Docker Compose, Prisma, Vitest, esquema inicial; base de HU-25 (responsive) | 🔄 código listo; falta verificar la migración y `db.schema.test.ts` contra PostgreSQL real (ver notas) |
+| 2 | Login y roles | HU-01, HU-02 (mínima: admin/staff) | ⏳ pendiente |
+| 3 | Eventos | HU-03 | ⏳ pendiente |
+| 4 | Plantilla e importación de Excel | HU-04, HU-05, HU-06 | ⏳ pendiente |
+| 5 | Códigos y QR | HU-08, HU-09 | ⏳ pendiente |
+| 6 | Descarga PNG y ZIP | HU-10a, HU-32 | ⏳ pendiente |
+| 7 | Escaneo y descuento de pases | HU-14, HU-15, HU-16, HU-17, HU-18, HU-20 | ⏳ pendiente |
+| 8 | Invitados, listado y Excel con códigos | HU-07, HU-11 | ⏳ pendiente |
+| 9 | Impresión de credenciales | HU-31, HU-10b (PDF credencial) | ⏳ pendiente |
+| 10 | Panel, historial y varias personas por escaneo | HU-22, HU-23, HU-19 | ⏳ pendiente |
+| 11 | Reportes e impresión de reportes | HU-24, HU-30 | ⏳ pendiente |
+| 12 | Revocar, revertir y correo | HU-13, HU-21, HU-12 | ⏳ pendiente |
+| 13 | Offline, rendimiento, seguridad y despliegue | HU-27, HU-28, HU-26, HU-29, HU-25 (cierre) | ⏳ pendiente |
+
+## Notas de alcance por fase
+
+- **Fase 1:** solo estructura. Sin pantallas de negocio. Esquema Prisma inicial (usuarios, eventos, invitados, escaneos) con `code CHAR(10)` único y restricciones CHECK (código de 10 dígitos, pases restantes entre 0 y el total). Servidor con `/api/health`.
+  - Se marca ✅ cuando `npm run db:up`, `npm run db:migrate` y `npm test` pasen en una máquina con Docker, con las pruebas de `db.schema.test.ts` ejecutándose (no omitidas). En el entorno donde se escribió no había Docker ni PostgreSQL, así que la migración solo se validó con `prisma validate`.
+- **Fase 2:** versión mínima de roles. El Staff solo ve el escaneo (aún vacío); el Administrador ve todo. Bcrypt, cookie httpOnly, expiración por inactividad, error de login genérico. Crear usuarios Staff básico.
+- **Fase 6:** HU-32 sin la "credencial completa" (depende de la Fase 9). El ZIP grande en segundo plano con progreso se construye aquí con una solución simple y se endurece en la Fase 13.
+- **Fase 7:** descuento atómico en una sola sentencia SQL (`UPDATE ... SET passes_remaining = passes_remaining - 1 WHERE ... AND passes_remaining > 0 RETURNING ...`). Escaneo de 1 persona; las varias personas llegan en la Fase 10.
+- **Fase 9:** diseños: una por hoja, 8 por hoja A4, tarjeta 85 x 54 mm; registro de impresiones; filtro "pendientes de imprimir"; PDF en servidor con Puppeteer para lotes grandes. Habilita la "credencial completa en PNG" de HU-32.
+- **Fase 11:** HU-30 reutiliza la vista de impresión A4 (evento, fecha de generación, filtros, número de página, filas sin cortar).
+- **Fase 13:** HU-27 modo offline, HU-28 prueba con 5.000+ registros, HU-26 revisión de seguridad/HTTPS, HU-29 anonimizar o eliminar datos al cerrar el evento, despliegue.
+
+## Prioridad original del documento vs. corregida
+
+El documento original proponía HU-02 y HU-16 en una segunda fase; ahora van en la primera parte (Fases 2 y 7). HU-10 se divide en HU-10a (PNG, Fase 6) y HU-10b (PDF credencial, Fase 9). Ver [historias-nuevas.md](historias-nuevas.md).
