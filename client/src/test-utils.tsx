@@ -13,7 +13,8 @@ export function mockServer(routes: Routes) {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       const key = `${init?.method ?? "GET"} ${url}`;
-      const body = init?.body ? JSON.parse(init.body as string) : undefined;
+      // JSON se interpreta; un FormData (subida de archivos) se entrega tal cual
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
       calls.push({ key, body });
       const handler = routes[key] ?? (() => ({ status: 404, json: { error: "Recurso no encontrado" } }));
       const { status, json } = handler(body);

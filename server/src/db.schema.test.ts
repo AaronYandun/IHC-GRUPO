@@ -52,6 +52,12 @@ describe.skipIf(!prisma)("esquema de base de datos", () => {
     await db.guest.delete({ where: { id: g.id } });
   });
 
+  it("el código puede estar vacío hasta que se asigne (varios invitados sin código)", async () => {
+    const a = await db.guest.create({ data: guestData({ code: null }) });
+    const b = await db.guest.create({ data: guestData({ code: null }) });
+    expect([a.code, b.code]).toEqual([null, null]);
+  });
+
   it("la columna es CHAR(10) en PostgreSQL", async () => {
     const rows = await db.$queryRaw<{ data_type: string; character_maximum_length: number }[]>`
       SELECT data_type, character_maximum_length FROM information_schema.columns

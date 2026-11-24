@@ -85,7 +85,8 @@ model Guest {
   email           String?
   phone           String?
   // Código de 10 dígitos como TEXTO (conserva ceros a la izquierda). Único en todo el sistema.
-  code            String   @unique @db.Char(10)
+  // Es NULL entre la importación (Fase 4) y la asignación de códigos (Fase 5).
+  code            String?  @unique @db.Char(10)
   totalPasses     Int      @map("total_passes")
   remainingPasses Int      @map("remaining_passes")
   active          Boolean  @default(true)

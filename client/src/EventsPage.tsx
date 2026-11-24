@@ -104,8 +104,16 @@ export function EventsPage({ onSessionExpired }: Props) {
               <span className={STATUS[ev.status].className}>{STATUS[ev.status].label}</span>
               <p className="event__meta">{formatEventDate(ev.date)}</p>
               <p className="event__meta">{ev.venue}</p>
+              <p className="event__meta">
+                {ev.guestCount ?? 0} {ev.guestCount === 1 ? "invitado" : "invitados"}
+              </p>
             </div>
             <div className="event__actions">
+              {ev.status !== "ARCHIVED" && (
+                <Link to={`/eventos/${ev.id}/importar`} className="btn btn--primary" aria-label={`Importar invitados a ${ev.name}`}>
+                  Importar invitados
+                </Link>
+              )}
               {ev.status !== "ARCHIVED" && (
                 <Link to={`/eventos/${ev.id}/editar`} className="btn btn--secondary" aria-label={`Editar ${ev.name}`}>
                   Editar

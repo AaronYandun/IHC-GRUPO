@@ -4,7 +4,21 @@ import { createEventSchema, listEventsQuerySchema, updateEventSchema } from "../
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { idParamSchema, sendValidationError } from "../http.js";
 
-const eventFields = { id: true, name: true, date: true, venue: true, status: true, createdAt: true, updatedAt: true } as const;
+const eventFields = {
+  id: true,
+  name: true,
+  date: true,
+  venue: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  _count: { select: { guests: true } },
+} as const;
+
+/** Evento tal como se envía al cliente, con la cantidad de invitados. */
+function toDto<T extends { _count: { guests: number } }>({ _count, ...event }: T) {
+  return { ...event, guestCount: _count.guests };
+}
 
 /**
  * Gestión de eventos (HU-03). Solo el administrador.
@@ -28,7 +42,7 @@ export function eventsRouter(prisma: PrismaClient): Router {
       select: eventFields,
       orderBy: [{ date: "desc" }, { name: "asc" }],
     });
-    res.json({ events });
+    res.json({ events: events.map(toDto) });
   });
 
   router.post("/", async (req, res) => {
@@ -38,7 +52,7 @@ export function eventsRouter(prisma: PrismaClient): Router {
       return;
     }
     const event = await prisma.event.create({ data: parsed.data, select: eventFields });
-    res.status(201).json({ event });
+    res.status(201).json({ event: toDto(event) });
   });
 
   router.get("/:id", async (req, res) => {
@@ -52,7 +66,7 @@ export function eventsRouter(prisma: PrismaClient): Router {
       res.status(404).json({ error: "Evento no encontrado" });
       return;
     }
-    res.json({ event });
+    res.json({ event: toDto(event) });
   });
 
   router.patch("/:id", async (req, res) => {
@@ -83,7 +97,7 @@ export function eventsRouter(prisma: PrismaClient): Router {
     }
 
     const event = await prisma.event.update({ where: { id: current.id }, data: body.data, select: eventFields });
-    res.json({ event });
+    res.json({ event: toDto(event) });
   });
 
   return router;

@@ -20,6 +20,8 @@ export interface EventItem {
   date: string;
   venue: string;
   status: EventStatus;
+  /** Cantidad de invitados importados al evento. */
+  guestCount?: number;
 }
 
 export class ApiError extends Error {
@@ -33,17 +35,20 @@ export class ApiError extends Error {
 
 interface Options {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
+  /** Objeto (se envía como JSON) o FormData (para subir archivos). */
   body?: unknown;
 }
 
 /** Llama a la API del servidor (misma origen; la cookie de sesión viaja sola). */
 export async function api<T = void>(path: string, options: Options = {}, fetcher: typeof fetch = fetch): Promise<T> {
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
   let res: Response;
   try {
     res = await fetcher(`/api${path}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      // Con FormData el navegador pone solo el Content-Type (multipart) y su separador
+      headers: options.body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
+      body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
       credentials: "same-origin",
     });
   } catch {
@@ -62,4 +67,32 @@ export async function api<T = void>(path: string, options: Options = {}, fetcher
     throw new ApiError(res.status, message);
   }
   return data as T;
+}
+
+export interface ImportIssue {
+  row: number;
+  column: string;
+  message: string;
+}
+
+export interface ImportPreviewRow {
+  row: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  passes: string;
+  ok: boolean;
+}
+
+export interface ImportReport {
+  sheetName: string;
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  totalPasses: number;
+  emptyRows: number[];
+  issues: ImportIssue[];
+  issuesTruncated: boolean;
+  preview: ImportPreviewRow[];
 }

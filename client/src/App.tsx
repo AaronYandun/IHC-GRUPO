@@ -4,6 +4,7 @@ import { AdminLayout } from "./AdminLayout";
 import { api, type SessionUser } from "./api";
 import { EventFormPage } from "./EventFormPage";
 import { EventsPage } from "./EventsPage";
+import { ImportPage } from "./ImportPage";
 import { LoginForm } from "./LoginForm";
 import { StaffHome } from "./StaffHome";
 import { UsersPage } from "./UsersPage";
@@ -62,6 +63,7 @@ export function App() {
         <Route path="/eventos" element={<EventsPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/nuevo" element={<EventFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/editar" element={<EventFormPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/importar" element={<ImportPage onSessionExpired={sessionExpired} />} />
         <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
         <Route path="*" element={<Navigate to="/eventos" replace />} />
       </Route>
