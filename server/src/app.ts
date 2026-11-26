@@ -9,6 +9,7 @@ import { eventsRouter } from "./routes/events.js";
 import { guestImportRouter } from "./routes/guestImport.js";
 import { guestsRouter } from "./routes/guests.js";
 import { qrDownloadsRouter } from "./routes/qrDownloads.js";
+import { scanRouter } from "./routes/scan.js";
 import { ZipJobs } from "./qr/zipJobs.js";
 import { usersRouter } from "./routes/users.js";
 
@@ -17,6 +18,8 @@ export interface AppDeps {
   /** Comprueba la conexión a la base de datos; lanza si falla. */
   pingDb: () => Promise<void>;
   session: SessionConfig;
+  /** Segundos en los que un reescaneo advierte "ya escaneado" (por defecto 10). */
+  scanDuplicateSeconds?: number;
   /** Trabajos de ZIP de QR; solo se pasa en pruebas. */
   zipJobs?: ZipJobs;
   /** Cookies solo por HTTPS (producción). */
@@ -53,6 +56,7 @@ export function createApp(deps: AppDeps): Express {
   // Las rutas de importación declaran su propia protección (ver guestImport.ts)
   app.use("/api", guestImportRouter(deps.prisma));
   app.use("/api", guestsRouter(deps.prisma));
+  app.use("/api", scanRouter(deps.prisma, { duplicateWindowSeconds: deps.scanDuplicateSeconds ?? 10 }));
   app.use("/api", qrDownloadsRouter(deps.prisma, deps.zipJobs ?? new ZipJobs({ prisma: deps.prisma })));
 
   app.use("/api", (_req, res) => {

@@ -13,7 +13,7 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 | 4 | Plantilla e importación de Excel | HU-04, HU-05, HU-06 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
 | 5 | Códigos y QR | HU-08, HU-09 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
 | 6 | Descarga PNG y ZIP | HU-10a, HU-32 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
-| 7 | Escaneo y descuento de pases | HU-14, HU-15, HU-16, HU-17, HU-18, HU-20 | ⏳ pendiente |
+| 7 | Escaneo y descuento de pases | HU-14, HU-15, HU-16, HU-17, HU-18, HU-20 | ✅ hecha (cámara real y celular: a cargo del usuario) |
 | 8 | Invitados, listado y Excel con códigos | HU-07, HU-11 | ⏳ pendiente |
 | 9 | Impresión de credenciales | HU-31, HU-10b (PDF credencial) | ⏳ pendiente |
 | 10 | Panel, historial y varias personas por escaneo | HU-22, HU-23, HU-19 | ⏳ pendiente |
@@ -40,7 +40,12 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
   - **Rendimiento:** el PNG se escribe directamente (1 bit por píxel, módulos de tamaño entero): ~0,7 ms por QR a 1024 px, unas 100 veces menos que con un lienzo RGBA, así 5.000 QR caben en segundos y el servidor sigue atendiendo peticiones durante el trabajo.
   - **Trabajos:** viven en memoria y los archivos en una carpeta temporal; se borran a los 30 minutos y al reiniciar el servidor. Un trabajo solo lo ve quien lo pidió; máximo 1 en curso por usuario y 4 en total. Si el servidor se reinicia a mitad de un ZIP, hay que pedirlo de nuevo.
   - **Fuera de alcance:** la «credencial completa» en PNG (nombre, evento, lugar…) depende del diseño de credencial de la Fase 9.
-- **Fase 7:** descuento atómico en una sola sentencia SQL (`UPDATE ... SET passes_remaining = passes_remaining - 1 WHERE ... AND passes_remaining > 0 RETURNING ...`). Escaneo de 1 persona; las varias personas llegan en la Fase 10.
+- **Fase 7:** el Staff (y el administrador, en «Escanear») elige un evento **activo**, escanea con la cámara (html5-qrcode) o digita los 10 dígitos, y ve el resultado a pantalla completa con color, icono y texto: ✔ verde «Ingreso permitido» con nombre y pases restantes; ✖ rojo «Pases agotados», «El código no existe», «El QR no es un código de entrada válido», «Este código pertenece a otro evento» o «Código revocado o invitado desactivado»; ! amarillo «Ya escaneado». Sonido y vibración opcionales.
+  - **Descuento atómico:** una sola sentencia `UPDATE guests SET remaining_passes = remaining_passes - n WHERE id = ... AND active AND remaining_passes >= n RETURNING`. Además, los escaneos de un mismo invitado se serializan con un candado de transacción para que el segundo vea al primero.
+  - **«Ya escaneado» (HU-20):** un reescaneo dentro de `SCAN_DUPLICATE_SECONDS` (10 por defecto, en `.env`) no descuenta; el Staff puede confirmar «Registrar otro ingreso». Todo intento queda en `scans` (se agregaron los resultados `INVALID` y `DUPLICATE`).
+  - **Privacidad:** al Staff solo se le muestra nombre y pases; de un código de otro evento no se revela nada.
+  - **Cámara:** los navegadores solo la permiten en HTTPS o en `localhost`. Para probar con celular en la red local: `npm run dev:client:https` (certificado de prueba; el navegador pide aceptar la advertencia). El ingreso manual funciona siempre.
+  - Un pase por escaneo; varias personas por escaneo (HU-19) llega en la Fase 10. El modo sin conexión es de la Fase 13: hoy, si no hay red, se avisa «Sin conexión: no se registró el ingreso».
 - **Fase 9:** diseños: una por hoja, 8 por hoja A4, tarjeta 85 x 54 mm; registro de impresiones; filtro "pendientes de imprimir"; PDF en servidor con Puppeteer para lotes grandes. Habilita la "credencial completa en PNG" de HU-32.
 - **Fase 11:** HU-30 reutiliza la vista de impresión A4 (evento, fecha de generación, filtros, número de página, filas sin cortar).
 - **Fase 13:** limitar intentos de login (fuerza bruta), HU-27 modo offline, HU-28 prueba con 5.000+ registros, HU-26 revisión de seguridad/HTTPS, HU-29 anonimizar o eliminar datos al cerrar el evento, despliegue.

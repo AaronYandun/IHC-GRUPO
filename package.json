@@ -21,6 +21,7 @@
     "db:migrate": "npm run db:migrate -w server",
     "db:generate": "npm run db:generate -w server",
     "db:studio": "npm run db:studio -w server",
-    "db:seed": "npm run db:seed -w server"
+    "db:seed": "npm run db:seed -w server",
+    "dev:client:https": "npm run dev:https -w client"
   }
 }

@@ -35,7 +35,7 @@ Documentos de referencia (en orden de prioridad):
 │   ├── historias-nuevas.md
 │   └── plan-de-fases.md
 ├── client/                   # React + Vite + TypeScript
-│   └── src/                  # main.tsx, App.tsx (rutas), páginas (EventsPage, ImportPage, CodesPage, UsersPage...), api.ts, styles.css, pruebas *.test.tsx
+│   └── src/                  # main.tsx, App.tsx (rutas), páginas (EventsPage, ImportPage, CodesPage, ScanPage, UsersPage...), QrScanner (cámara), feedback (sonido/vibración), api.ts, styles.css, pruebas *.test.tsx
 └── server/                   # Express + TypeScript (ESM, NodeNext: imports con extensión .js)
     ├── prisma.config.ts      # lee el .env de la raíz
     ├── prisma/               # schema.prisma y migrations/
@@ -46,8 +46,9 @@ Documentos de referencia (en orden de prioridad):
         ├── events/           # esquemas Zod de eventos y su prueba de integración
         ├── codes/            # generador de códigos de 10 dígitos únicos (+ pruebas)
         ├── qr/               # render del QR en PNG, nombres de archivo y ZIP en segundo plano (zipJobs)
+        ├── scan/             # validación del código y descuento atómico de pases (+ pruebas de concurrencia)
         ├── import/           # plantilla, lectura de xlsx/csv, validación de invitados (+ pruebas)
-        ├── routes/           # auth.ts, users.ts, events.ts guestImport.ts (plantilla e importación), guests.ts (códigos, QR) y qrDownloads.ts (PNG y ZIP)
+        ├── routes/           # auth.ts, users.ts, events.ts guestImport.ts (plantilla e importación), guests.ts (códigos, QR) qrDownloads.ts (PNG y ZIP) y scan.ts (verificación en el ingreso)
         ├── scripts/          # seed-admin.ts (administrador inicial)
         ├── db.ts             # cliente Prisma (adaptador pg) y ping
         ├── config/env.ts     # validación del entorno con Zod
@@ -67,6 +68,7 @@ npm run db:migrate          # aplica migraciones (prisma migrate dev)
 npm run db:seed             # crea el administrador inicial (ADMIN_USERNAME / ADMIN_PASSWORD del .env)
 npm run dev:server          # API en http://localhost:3000
 npm run dev:client          # cliente en http://localhost:5173 (proxy /api -> 3000)
+npm run dev:client:https    # cliente con HTTPS en la red local (para usar la cámara desde un celular)
 npm test                    # Vitest en server y client
 npm run typecheck           # tsc en server y client
 npm run build               # compila server y client

@@ -7,6 +7,7 @@ import { EventFormPage } from "./EventFormPage";
 import { EventsPage } from "./EventsPage";
 import { ImportPage } from "./ImportPage";
 import { LoginForm } from "./LoginForm";
+import { ScanPage } from "./ScanPage";
 import { StaffHome } from "./StaffHome";
 import { UsersPage } from "./UsersPage";
 
@@ -55,7 +56,7 @@ export function App() {
 
   // Cada rol ve solo sus pantallas. El servidor vuelve a validar el rol en cada petición.
   if (auth.user.role === "STAFF") {
-    return <StaffHome user={auth.user} onLogout={logout} />;
+    return <StaffHome user={auth.user} onLogout={logout} onSessionExpired={sessionExpired} />;
   }
 
   return (
@@ -66,6 +67,7 @@ export function App() {
         <Route path="/eventos/:id/editar" element={<EventFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/importar" element={<ImportPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/codigos" element={<CodesPage onSessionExpired={sessionExpired} />} />
+        <Route path="/escanear" element={<ScanPage onSessionExpired={sessionExpired} />} />
         <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
         <Route path="*" element={<Navigate to="/eventos" replace />} />
       </Route>

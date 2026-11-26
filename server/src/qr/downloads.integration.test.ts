@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { unzipSync } from "fflate";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { createApp } from "../app.js";
 import { hashPassword } from "../auth/password.js";
 import { SESSION_COOKIE } from "../auth/sessions.js";
@@ -15,6 +15,7 @@ import { renderQrPng } from "./render.js";
 import { ZipJobs, type ZipJobView } from "./zipJobs.js";
 
 const prisma = await connectTestDb("descargas de QR");
+type Target = Parameters<typeof request>[0];
 const PASSWORD = "Clave-Segura-123";
 
 const binary = (r: request.Response, cb: (err: Error | null, body: Buffer) => void) => {
@@ -60,11 +61,11 @@ describe.skipIf(!prisma)("HU-10a y HU-32 descarga de QR en PNG y ZIP", () => {
     return db.guest.findMany({ where: { eventId }, orderBy: { lastName: "asc" } });
   };
 
-  const startZip = (eventId: string, body?: object, cookie = adminCookie, a = app) => request(a).post(`/api/events/${eventId}/qr-zip`).set("Cookie", cookie).send(body ?? {});
-  const status = (jobId: string, cookie = adminCookie, a = app) => request(a).get(`/api/qr-zip/${jobId}`).set("Cookie", cookie);
-  const download = (jobId: string, cookie = adminCookie, a = app) => request(a).get(`/api/qr-zip/${jobId}/download`).set("Cookie", cookie).buffer(true).parse(binary);
+  const startZip = (eventId: string, body?: object, cookie = adminCookie, a: Target = app) => request(a).post(`/api/events/${eventId}/qr-zip`).set("Cookie", cookie).send(body ?? {});
+  const status = (jobId: string, cookie = adminCookie, a: Target = app) => request(a).get(`/api/qr-zip/${jobId}`).set("Cookie", cookie);
+  const download = (jobId: string, cookie = adminCookie, a: Target = app) => request(a).get(`/api/qr-zip/${jobId}/download`).set("Cookie", cookie).buffer(true).parse(binary);
   /** Espera a que el trabajo termine y devuelve su estado final. */
-  async function waitDone(jobId: string, cookie = adminCookie, a = app, timeout = 60_000): Promise<ZipJobView> {
+  async function waitDone(jobId: string, cookie = adminCookie, a: Target = app, timeout = 60_000): Promise<ZipJobView> {
     const limit = Date.now() + timeout;
     for (;;) {
       const job = (await status(jobId, cookie, a)).body.job as ZipJobView;
@@ -391,8 +392,10 @@ describe.skipIf(!prisma)("HU-10a y HU-32 descarga de QR en PNG y ZIP", () => {
     it("un ZIP de 5.000 invitados se arma en segundo plano sin bloquear el servidor (HU-28)", async () => {
       const ev = await newEvent("Lista grande");
       await guestsWithQr(ev, 5000);
+      const server = app.listen(0);
+      onTestFinished(() => void server.close());
       const started = Date.now();
-      const res = await startZip(ev);
+      const res = await startZip(ev, {}, adminCookie, server);
       expect(res.status).toBe(202);
       expect(Date.now() - started).toBeLessThan(5000); // la petición no espera al ZIP
 
@@ -400,18 +403,18 @@ describe.skipIf(!prisma)("HU-10a y HU-32 descarga de QR en PNG y ZIP", () => {
       const pings: number[] = [];
       for (;;) {
         const t = Date.now();
-        const job = (await status(res.body.job.id)).body.job as ZipJobView;
+        const job = (await status(res.body.job.id, adminCookie, server)).body.job as ZipJobView;
         pings.push(Date.now() - t);
         if (job.status !== "running") break;
         await sleep(50);
       }
       expect(Math.max(...pings)).toBeLessThan(2000);
 
-      const job = await waitDone(res.body.job.id);
+      const job = await waitDone(res.body.job.id, adminCookie, server);
       expect(job).toMatchObject({ status: "done", total: 5000, done: 5000 });
       expect(Date.now() - started).toBeLessThan(60_000);
 
-      const entries = unzip((await download(job.id)).body as unknown as Buffer);
+      const entries = unzip((await download(job.id, adminCookie, server)).body as unknown as Buffer);
       const names = Object.keys(entries);
       expect(names).toHaveLength(5000);
       expect(new Set(names).size).toBe(5000);

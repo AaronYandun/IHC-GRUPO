@@ -17,6 +17,7 @@ export function AdminLayout({ user, onLogout }: Props) {
         nav={
           <nav className="nav" aria-label="Secciones">
             <NavLink to="/eventos">Eventos</NavLink>
+            <NavLink to="/escanear">Escanear</NavLink>
             <NavLink to="/usuarios">Usuarios</NavLink>
           </nav>
         }

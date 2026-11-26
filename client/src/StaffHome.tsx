@@ -1,21 +1,20 @@
 import type { SessionUser } from "./api";
 import { Header } from "./Header";
+import { ScanPage } from "./ScanPage";
 
 interface Props {
   user: SessionUser;
   onLogout: () => void;
+  onSessionExpired: () => void;
 }
 
-/** Pantalla del Staff: solo verificación. El escaneo real llega en la Fase 7. */
-export function StaffHome({ user, onLogout }: Props) {
+/** Pantalla del Staff: solo la verificación de ingreso. */
+export function StaffHome({ user, onLogout, onSessionExpired }: Props) {
   return (
     <>
       <Header user={user} onLogout={onLogout} />
       <main className="app">
-        <h1>Verificación de ingreso</h1>
-        <p className="alert alert--info" role="status">
-          <span aria-hidden="true">i</span> El escaneo de códigos QR estará disponible próximamente.
-        </p>
+        <ScanPage onSessionExpired={onSessionExpired} />
       </main>
     </>
   );

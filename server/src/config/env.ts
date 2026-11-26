@@ -14,6 +14,8 @@ const envSchema = z.object({
   SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
   // ...y, pase lo que pase, tras estas horas desde el inicio de sesión
   SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+  // Un reescaneo del mismo código en menos de estos segundos advierte "ya escaneado" antes de descontar
+  SCAN_DUPLICATE_SECONDS: z.coerce.number().int().min(0).max(300).default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;

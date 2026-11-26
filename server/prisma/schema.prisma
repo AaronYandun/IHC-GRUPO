@@ -27,6 +27,10 @@ enum ScanResult {
   NOT_FOUND
   WRONG_EVENT
   REVOKED
+  // El QR leído no es un código de 10 dígitos
+  INVALID
+  // Reescaneo a los pocos segundos: se advirtió y no se descontó
+  DUPLICATE
 }
 
 model User {

@@ -11,6 +11,7 @@ const app = createApp({
   prisma,
   pingDb: () => pingDatabase(prisma),
   session: { idleMinutes: env.SESSION_IDLE_MINUTES, maxHours: env.SESSION_MAX_HOURS },
+  scanDuplicateSeconds: env.SCAN_DUPLICATE_SECONDS,
   secureCookies: env.NODE_ENV === "production",
 });
 

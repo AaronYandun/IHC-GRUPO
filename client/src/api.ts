@@ -131,3 +131,29 @@ export interface ZipJob {
   size?: number;
   error?: string;
 }
+
+export type ScanResultKind = "VALID" | "NO_PASSES" | "NOT_FOUND" | "INVALID" | "WRONG_EVENT" | "REVOKED" | "DUPLICATE";
+
+export interface ScanGuestInfo {
+  firstName: string;
+  lastName: string;
+  passesRemaining: number;
+  passesTotal: number;
+}
+
+/** Respuesta del servidor al validar un código en la entrada. */
+export interface ScanOutcome {
+  result: ScanResultKind;
+  message: string;
+  guest?: ScanGuestInfo;
+  /** Solo en DUPLICATE: hace cuántos segundos se registró el ingreso anterior. */
+  secondsAgo?: number;
+  canConfirm?: boolean;
+}
+
+export interface ScanEvent {
+  id: string;
+  name: string;
+  date: string;
+  venue: string;
+}
