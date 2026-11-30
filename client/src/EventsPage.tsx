@@ -119,6 +119,10 @@ export function EventsPage({ onSessionExpired }: Props) {
                   Códigos y QR
                 </Link>
               )}
+              {/* También en archivados: se pueden consultar y exportar */}
+              <Link to={`/eventos/${ev.id}/invitados`} className="btn btn--secondary" aria-label={`Invitados de ${ev.name}`}>
+                Invitados
+              </Link>
               {ev.status !== "ARCHIVED" && (
                 <Link to={`/eventos/${ev.id}/editar`} className="btn btn--secondary" aria-label={`Editar ${ev.name}`}>
                   Editar

@@ -8,11 +8,6 @@ import { QR_DEFAULT_SIZE, QR_MAX_SIZE, QR_MIN_SIZE, renderQrPng } from "../qr/re
 
 const guard = [requireAuth, requireRole("ADMIN")];
 
-const listQuerySchema = z.object({
-  page: z.coerce.number().int().min(1, "La página debe ser 1 o mayor").default(1),
-  pageSize: z.coerce.number().int().min(1).max(100, "Máximo 100 invitados por página").default(50),
-});
-
 const qrQuerySchema = z.object({
   size: z.coerce
     .number({ error: "El tamaño debe ser un número" })
@@ -39,33 +34,6 @@ const guestFields = {
  */
 export function guestsRouter(prisma: PrismaClient): Router {
   const router = Router();
-
-  // Lista de invitados con su código y estado del QR (paginada)
-  router.get("/events/:id/guests", ...guard, async (req, res) => {
-    const id = idParamSchema.safeParse(req.params);
-    const query = listQuerySchema.safeParse(req.query);
-    if (!id.success) return void sendValidationError(res, id.error);
-    if (!query.success) return void sendValidationError(res, query.error);
-
-    const event = await prisma.event.findUnique({ where: { id: id.data.id }, select: { id: true } });
-    if (!event) return void res.status(404).json({ error: "Evento no encontrado" });
-
-    const { page, pageSize } = query.data;
-    const where = { eventId: event.id };
-    const [guests, total, withCode, withQr] = await Promise.all([
-      prisma.guest.findMany({
-        where,
-        select: guestFields,
-        orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      prisma.guest.count({ where }),
-      prisma.guest.count({ where: { ...where, code: { not: null } } }),
-      prisma.guest.count({ where: { ...where, qrGeneratedAt: { not: null } } }),
-    ]);
-    res.json({ guests, page, pageSize, total, summary: { total, withCode, withQr } });
-  });
 
   // Generación en lote: asigna código a quien no lo tiene y genera el QR de todos los pendientes
   router.post("/events/:id/generate", ...guard, async (req, res) => {

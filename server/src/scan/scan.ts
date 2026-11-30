@@ -92,19 +92,24 @@ export async function scanCode(prisma: PrismaClient, input: ScanInput): Promise<
       await log(tx, "NOT_FOUND", null);
       return { result: "NOT_FOUND", message: MESSAGES.NOT_FOUND };
     }
-    // No se revela nada del otro evento: ni su nombre ni el del invitado
-    if (found.eventId !== input.eventId) {
-      await log(tx, "WRONG_EVENT", found.id);
-      return { result: "WRONG_EVENT", message: MESSAGES.WRONG_EVENT };
-    }
-
-    // Un escaneo a la vez por invitado (se libera solo al terminar la transacción)
+    // Un escaneo a la vez por invitado (se libera solo al terminar la transacción).
+    // El administrador usa el mismo candado al eliminar a un invitado.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${found.id}))`;
 
-    const guest = await tx.guest.findUniqueOrThrow({
+    const guest = await tx.guest.findUnique({
       where: { id: found.id },
       select: { id: true, firstName: true, lastName: true, active: true, remainingPasses: true, totalPasses: true },
     });
+    if (!guest) {
+      // Lo eliminaron mientras se leía su código
+      await log(tx, "NOT_FOUND", null);
+      return { result: "NOT_FOUND", message: MESSAGES.NOT_FOUND };
+    }
+    // No se revela nada del otro evento: ni su nombre ni el del invitado
+    if (found.eventId !== input.eventId) {
+      await log(tx, "WRONG_EVENT", guest.id);
+      return { result: "WRONG_EVENT", message: MESSAGES.WRONG_EVENT };
+    }
     const info = (remaining: number): ScanGuest => ({
       firstName: guest.firstName,
       lastName: guest.lastName,

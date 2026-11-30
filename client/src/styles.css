@@ -95,7 +95,11 @@ h1 {
 
 .form input[type="text"],
 .form input[type="password"],
-.form input[type="datetime-local"] {
+.form input[type="datetime-local"],
+.form input[type="email"],
+.form input[type="tel"],
+.filters input,
+.filters select {
   width: 100%;
   min-height: 3rem;
   padding: 0.5rem 0.75rem;
@@ -152,6 +156,83 @@ input:focus-visible,
 .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.btn--danger {
+  color: #fff;
+  background: #9b0d0d;
+  border-color: #9b0d0d;
+}
+
+/* ---- Invitados (Fase 8) ---- */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.filters label {
+  font-weight: 600;
+}
+
+.filters select:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.guest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.guest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.guest__info {
+  min-width: 0;
+}
+
+.guest__info p {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.guest__name {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.guest__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.guest__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .guest {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .guest__confirm {
+    max-width: 22rem;
+  }
 }
 
 .alert {

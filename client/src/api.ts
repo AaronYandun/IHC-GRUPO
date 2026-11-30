@@ -117,6 +117,26 @@ export interface GuestPage {
   summary: { total: number; withCode: number; withQr: number };
 }
 
+/** Invitado completo, como lo ve el administrador. */
+export interface GuestItem extends CodeGuest {
+  eventId: string;
+  email: string | null;
+  phone: string | null;
+  active: boolean;
+  /** Ya ingresó: no se puede eliminar, solo desactivar. */
+  entered: boolean;
+}
+
+export interface GuestList {
+  guests: GuestItem[];
+  page: number;
+  pageSize: number;
+  /** Cuántos coinciden con la búsqueda y el filtro. */
+  total: number;
+  /** Totales de todo el evento. */
+  summary: { total: number; withCode: number; withQr: number; entered: number; inactive: number };
+}
+
 export interface ZipJob {
   id: string;
   status: "running" | "done" | "failed";

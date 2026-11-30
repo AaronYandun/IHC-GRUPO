@@ -6,6 +6,7 @@ import type { SessionConfig } from "./auth/sessions.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import { authRouter } from "./routes/auth.js";
 import { eventsRouter } from "./routes/events.js";
+import { guestAdminRouter } from "./routes/guestAdmin.js";
 import { guestImportRouter } from "./routes/guestImport.js";
 import { guestsRouter } from "./routes/guests.js";
 import { qrDownloadsRouter } from "./routes/qrDownloads.js";
@@ -56,6 +57,7 @@ export function createApp(deps: AppDeps): Express {
   // Las rutas de importación declaran su propia protección (ver guestImport.ts)
   app.use("/api", guestImportRouter(deps.prisma));
   app.use("/api", guestsRouter(deps.prisma));
+  app.use("/api", guestAdminRouter(deps.prisma));
   app.use("/api", scanRouter(deps.prisma, { duplicateWindowSeconds: deps.scanDuplicateSeconds ?? 10 }));
   app.use("/api", qrDownloadsRouter(deps.prisma, deps.zipJobs ?? new ZipJobs({ prisma: deps.prisma })));
 

@@ -210,7 +210,8 @@ describe("HU-17 resultado claro y visual", () => {
   it("el resultado se anuncia a lectores de pantalla y el botón «Siguiente» queda enfocado", async () => {
     const { dialog } = await scanManual();
     expect(dialog.getAttribute("aria-live")).toBe("assertive");
-    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Siguiente" }));
+    // El foco se pone justo después de dibujar el resultado: se espera a que ocurra
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Siguiente" })));
   });
 
   it("«Siguiente» cierra el resultado y deja el campo limpio para el próximo", async () => {

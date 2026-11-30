@@ -175,6 +175,13 @@ describe("HU-08 y HU-09 pantalla de códigos y QR", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Evento no encontrado");
   });
 
+  it("si la lista no se puede cargar lo dice, en vez de quedarse cargando", async () => {
+    mockServer(routes({ "GET /api/events/e1/guests?page=1&pageSize=20": () => ({ status: 500, json: { error: "Error interno del servidor" } }) }));
+    renderApp("/eventos/e1/codigos");
+    expect((await screen.findByRole("alert")).textContent).toContain("Error interno del servidor");
+    expect(screen.queryByText("Cargando…")).toBeNull();
+  });
+
   it("si la sesión expiró vuelve al ingreso con un aviso", async () => {
     mockServer(routes({ "GET /api/events/e1/guests?page=1&pageSize=20": () => ({ status: 401, json: { error: "Sesión inválida" } }) }));
     renderApp("/eventos/e1/codigos");

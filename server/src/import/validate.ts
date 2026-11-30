@@ -1,6 +1,6 @@
-import { z } from "zod";
+import { EMAIL_PROBLEM, identityKey, isValidEmail, isValidPhone, nameProblem, passesProblem, PHONE_PROBLEM, squash } from "../guests/rules.js";
 import { detectColumns, FIELD_LABEL, type ColumnMap, type Field } from "./columns.js";
-import { MAX_PASSES, MAX_REPORTED_ISSUES, PREVIEW_ROWS } from "./limits.js";
+import { MAX_REPORTED_ISSUES, PREVIEW_ROWS } from "./limits.js";
 import { ImportFileError, type RawRow, type Tabular } from "./tabular.js";
 
 export interface ParsedGuest {
@@ -51,22 +51,6 @@ export interface ValidationReport {
 }
 
 const HEADER_SEARCH_ROWS = 15;
-const MAX_NAME = 80;
-const emailSchema = z.email();
-
-const normalizeText = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-const squash = (s: string) => s.replace(/\s+/g, " ").trim();
-const digitsOf = (s: string) => s.replace(/\D/g, "");
-
-/** Clave de "mismo invitado": nombre y apellido sin tildes ni mayúsculas, más el teléfono (solo dígitos). */
-const identityKey = (first: string, last: string, phone: string | null) =>
-  `${normalizeText(first)}|${normalizeText(last)}|${digitsOf(phone ?? "")}`;
 
 function findHeader(rows: RawRow[]): { index: number; columns: ColumnMap } {
   for (let i = 0; i < Math.min(rows.length, HEADER_SEARCH_ROWS); i++) {
@@ -127,22 +111,20 @@ export function analyzeGuests(tab: Tabular, existing: ExistingGuest[]): { report
     const passesRaw = cell(row, "passes").trim();
 
     for (const [field, value] of [["firstName", firstName], ["lastName", lastName]] as const) {
-      if (value === "") problem(field, "Este dato es obligatorio");
-      else if (value.length > MAX_NAME) problem(field, `Máximo ${MAX_NAME} caracteres`);
-      else if (/[\u0000-\u001f\u007f]/.test(value)) problem(field, "Contiene caracteres no permitidos");
+      const message = nameProblem(value);
+      if (message) problem(field, message);
     }
 
     let email: string | null = null;
     if (emailRaw !== "") {
-      if (emailRaw.length <= 254 && emailSchema.safeParse(emailRaw).success) email = emailRaw.toLowerCase();
-      else problem("email", "El correo no es válido (ejemplo: nombre@dominio.com)");
+      if (isValidEmail(emailRaw)) email = emailRaw.toLowerCase();
+      else problem("email", EMAIL_PROBLEM);
     }
 
     let phone: string | null = null;
     if (phoneRaw !== "") {
-      const digits = digitsOf(phoneRaw).length;
-      if (/^\+?[0-9 ()-]+$/.test(phoneRaw) && digits >= 7 && digits <= 15) phone = phoneRaw;
-      else problem("phone", "Teléfono no válido: solo números, espacios, + o guiones, entre 7 y 15 dígitos");
+      if (isValidPhone(phoneRaw)) phone = phoneRaw;
+      else problem("phone", PHONE_PROBLEM);
     }
 
     let passes = 0;
@@ -150,8 +132,8 @@ export function analyzeGuests(tab: Tabular, existing: ExistingGuest[]): { report
     else if (!/^-?\d+$/.test(passesRaw)) problem("passes", "Debe ser un número entero (ejemplo: 1, 2, 3)");
     else {
       passes = Number(passesRaw);
-      if (passes < 1) problem("passes", "Debe ser mayor que 0");
-      else if (passes > MAX_PASSES) problem("passes", `El máximo es ${MAX_PASSES} pases por invitado`);
+      const message = passesProblem(passes);
+      if (message) problem("passes", message);
     }
 
     // Duplicados: solo se revisan filas sin otros errores

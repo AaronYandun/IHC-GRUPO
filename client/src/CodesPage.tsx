@@ -140,7 +140,8 @@ export function CodesPage({ onSessionExpired }: Props) {
     }
   }
 
-  if (!event && error) {
+  // Si no se pudo cargar el evento o la lista, se dice por qué (no se queda en "Cargando…")
+  if ((!event || !data) && error) {
     return (
       <>
         <h1>Códigos y QR</h1>

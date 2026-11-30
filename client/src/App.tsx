@@ -5,6 +5,8 @@ import { api, type SessionUser } from "./api";
 import { CodesPage } from "./CodesPage";
 import { EventFormPage } from "./EventFormPage";
 import { EventsPage } from "./EventsPage";
+import { GuestFormPage } from "./GuestFormPage";
+import { GuestsPage } from "./GuestsPage";
 import { ImportPage } from "./ImportPage";
 import { LoginForm } from "./LoginForm";
 import { ScanPage } from "./ScanPage";
@@ -67,6 +69,9 @@ export function App() {
         <Route path="/eventos/:id/editar" element={<EventFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/importar" element={<ImportPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/codigos" element={<CodesPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/invitados" element={<GuestsPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/invitados/nuevo" element={<GuestFormPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/invitados/:guestId/editar" element={<GuestFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/escanear" element={<ScanPage onSessionExpired={sessionExpired} />} />
         <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
         <Route path="*" element={<Navigate to="/eventos" replace />} />

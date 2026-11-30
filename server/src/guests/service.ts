@@ -1,0 +1,240 @@
+import { generateUniqueCodes, retryOnCodeCollision } from "../codes/generate.js";
+import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { identityKey, normalizeText } from "./rules.js";
+import type { ListGuestsQuery } from "./schemas.js";
+
+/** Error esperado de una operación con invitados; su mensaje se muestra al usuario. */
+export class GuestError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const guestSelect = {
+  id: true,
+  eventId: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+  phone: true,
+  code: true,
+  totalPasses: true,
+  remainingPasses: true,
+  active: true,
+  qrGeneratedAt: true,
+  // Basta saber si tiene al menos un ingreso válido
+  scans: { where: { result: "VALID" }, select: { id: true }, take: 1 },
+} satisfies Prisma.GuestSelect;
+
+type GuestRow = Prisma.GuestGetPayload<{ select: typeof guestSelect }>;
+
+/** "Ya ingresó": tiene un escaneo válido o se le descontó algún pase. */
+const hasEntered = (g: { totalPasses: number; remainingPasses: number; scans: unknown[] }) =>
+  g.scans.length > 0 || g.remainingPasses < g.totalPasses;
+
+function toDto({ scans, ...g }: GuestRow) {
+  return { ...g, entered: hasEntered({ ...g, scans }) };
+}
+
+export type GuestDto = ReturnType<typeof toDto>;
+
+/** Candado por evento: no se mezclan altas, ediciones, importaciones ni generación de códigos. */
+const lockEvent = (tx: Prisma.TransactionClient, eventId: string) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`;
+
+/** El mismo candado que usa el escaneo: no se borra ni cambia a alguien mientras ingresa. */
+const lockGuest = (tx: Prisma.TransactionClient, guestId: string) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${guestId}))`;
+
+function assertEditable(status: string) {
+  if (status === "ARCHIVED") throw new GuestError(409, "El evento está archivado. Restáuralo para modificar sus invitados.");
+}
+
+interface Identity {
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+}
+
+/** Misma regla de duplicados que la importación: mismo correo, o mismos nombres + apellidos + teléfono. */
+async function assertNotDuplicate(tx: Prisma.TransactionClient, eventId: string, candidate: Identity, excludeId?: string) {
+  const others = await tx.guest.findMany({
+    where: { eventId, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    select: { firstName: true, lastName: true, email: true, phone: true },
+  });
+  if (candidate.email && others.some((o) => o.email?.toLowerCase() === candidate.email)) {
+    throw new GuestError(409, "Ese correo ya está registrado en este evento.");
+  }
+  const key = identityKey(candidate.firstName, candidate.lastName, candidate.phone);
+  if (others.some((o) => identityKey(o.firstName, o.lastName, o.phone) === key)) {
+    throw new GuestError(409, "Ya existe un invitado con esos nombres, apellidos y teléfono. Si es otra persona, agrégale un teléfono distinto.");
+  }
+}
+
+// ---------- Consulta ----------
+
+/** Ids de los invitados que coinciden con la búsqueda, sin distinguir tildes ni mayúsculas. */
+async function searchIds(prisma: PrismaClient, eventId: string, q: string): Promise<string[]> {
+  // Los comodines de LIKE se escapan: "%" o "_" se buscan literalmente
+  const pattern = `%${normalizeText(q).replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id::text AS id FROM guests
+     WHERE event_id = ${eventId}::uuid
+       AND translate(
+             lower(concat_ws(' ', first_name, last_name, first_name, email, phone, code)),
+             'áàäâãéèëêíìïîóòöôõúùüûñç', 'aaaaaeeeeiiiiooooouuuunc'
+           ) LIKE ${pattern}`;
+  return rows.map((r) => r.id);
+}
+
+export async function listGuests(prisma: PrismaClient, eventId: string, query: ListGuestsQuery) {
+  const entered: Prisma.GuestWhereInput = {
+    OR: [{ remainingPasses: { lt: prisma.guest.fields.totalPasses } }, { scans: { some: { result: "VALID" } } }],
+  };
+  const where: Prisma.GuestWhereInput = {
+    eventId,
+    ...(query.q ? { id: { in: await searchIds(prisma, eventId, query.q) } } : {}),
+    ...(query.status === "entered" ? entered : {}),
+    ...(query.status === "not_entered" ? { NOT: entered } : {}),
+    ...(query.status === "inactive" ? { active: false } : {}),
+  };
+  const all: Prisma.GuestWhereInput = { eventId };
+
+  const [guests, total, count, withCode, withQr, enteredCount, inactive] = await Promise.all([
+    prisma.guest.findMany({
+      where,
+      select: guestSelect,
+      orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+    prisma.guest.count({ where }),
+    prisma.guest.count({ where: all }),
+    prisma.guest.count({ where: { ...all, code: { not: null } } }),
+    prisma.guest.count({ where: { ...all, qrGeneratedAt: { not: null } } }),
+    prisma.guest.count({ where: { ...all, ...entered } }),
+    prisma.guest.count({ where: { ...all, active: false } }),
+  ]);
+
+  return {
+    guests: guests.map(toDto),
+    page: query.page,
+    pageSize: query.pageSize,
+    /** Cuántos coinciden con la búsqueda y el filtro. */
+    total,
+    /** Totales de todo el evento. */
+    summary: { total: count, withCode, withQr, entered: enteredCount, inactive },
+  };
+}
+
+export async function getGuest(prisma: PrismaClient, id: string): Promise<GuestDto> {
+  const guest = await prisma.guest.findUnique({ where: { id }, select: guestSelect });
+  if (!guest) throw new GuestError(404, "Invitado no encontrado");
+  return toDto(guest);
+}
+
+// ---------- Alta, edición y eliminación (HU-07) ----------
+
+export async function addGuest(
+  prisma: PrismaClient,
+  eventId: string,
+  input: { firstName: string; lastName: string; email?: string | null; phone?: string | null; passes: number },
+): Promise<GuestDto> {
+  return retryOnCodeCollision(() =>
+    prisma.$transaction(async (tx) => {
+      await lockEvent(tx, eventId);
+      const event = await tx.event.findUnique({ where: { id: eventId }, select: { status: true } });
+      if (!event) throw new GuestError(404, "Evento no encontrado");
+      assertEditable(event.status);
+
+      const identity = { firstName: input.firstName, lastName: input.lastName, email: input.email ?? null, phone: input.phone ?? null };
+      await assertNotDuplicate(tx, eventId, identity);
+
+      // El código de 10 dígitos se asigna automáticamente al agregarlo
+      const [code] = await generateUniqueCodes(tx, 1);
+      const guest = await tx.guest.create({
+        data: { ...identity, eventId, code: code!, totalPasses: input.passes, remainingPasses: input.passes },
+        select: guestSelect,
+      });
+      return toDto(guest);
+    }),
+  );
+}
+
+export async function updateGuest(
+  prisma: PrismaClient,
+  id: string,
+  changes: { firstName?: string; lastName?: string; email?: string | null; phone?: string | null; passes?: number; active?: boolean },
+): Promise<GuestDto> {
+  return prisma.$transaction(async (tx) => {
+    const found = await tx.guest.findUnique({ where: { id }, select: { eventId: true } });
+    if (!found) throw new GuestError(404, "Invitado no encontrado");
+    await lockEvent(tx, found.eventId);
+
+    const current = await tx.guest.findUnique({
+      where: { id },
+      select: { firstName: true, lastName: true, email: true, phone: true, event: { select: { status: true } } },
+    });
+    if (!current) throw new GuestError(404, "Invitado no encontrado");
+    assertEditable(current.event.status);
+
+    const { passes, ...fields } = changes;
+    const changesIdentity = ["firstName", "lastName", "email", "phone"].some((k) => fields[k as keyof typeof fields] !== undefined);
+    if (changesIdentity) {
+      await assertNotDuplicate(
+        tx,
+        found.eventId,
+        {
+          firstName: fields.firstName ?? current.firstName,
+          lastName: fields.lastName ?? current.lastName,
+          email: fields.email === undefined ? current.email : fields.email,
+          phone: fields.phone === undefined ? current.phone : fields.phone,
+        },
+        id,
+      );
+    }
+
+    if (passes !== undefined) {
+      // Cambiar el total conserva los pases ya usados. Una sola sentencia atómica:
+      // si alguien escanea a la vez, la cuenta sigue cuadrando.
+      const updated = await tx.$executeRaw`
+        UPDATE guests
+           SET total_passes = ${passes}::int,
+               remaining_passes = remaining_passes + (${passes}::int - total_passes),
+               updated_at = now()
+         WHERE id = ${id}::uuid AND remaining_passes + (${passes}::int - total_passes) >= 0`;
+      if (updated === 0) {
+        const now = await tx.guest.findUniqueOrThrow({ where: { id }, select: { totalPasses: true, remainingPasses: true } });
+        const used = now.totalPasses - now.remainingPasses;
+        throw new GuestError(409, `Ya usó ${used} ${used === 1 ? "pase" : "pases"}: el total no puede ser menor que ${used}.`);
+      }
+    }
+
+    // `code` nunca se modifica aquí (la reemisión de códigos es otra historia)
+    const guest = await tx.guest.update({ where: { id }, data: fields, select: guestSelect });
+    return toDto(guest);
+  });
+}
+
+/** Elimina a un invitado que nunca ingresó. Quien ya ingresó solo se puede desactivar (HU-07). */
+export async function deleteGuest(prisma: PrismaClient, id: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await lockGuest(tx, id); // si lo están escaneando, se espera a que termine
+    const guest = await tx.guest.findUnique({
+      where: { id },
+      select: { ...guestSelect, event: { select: { status: true } } },
+    });
+    if (!guest) throw new GuestError(404, "Invitado no encontrado");
+    assertEditable(guest.event.status);
+    if (hasEntered(guest)) {
+      throw new GuestError(409, "Este invitado ya ingresó: no se puede eliminar. Puedes desactivarlo.");
+    }
+    // Los intentos rechazados quedan en el historial (con el código leído), sin el vínculo
+    await tx.scan.updateMany({ where: { guestId: id }, data: { guestId: null } });
+    await tx.guest.delete({ where: { id } });
+  });
+}
