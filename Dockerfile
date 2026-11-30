@@ -1,7 +1,6 @@
 # Imagen de producción: compila el cliente y el servidor; la API entrega la web.
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm AS build
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 COPY server/package.json server/prisma.config.ts server/
 COPY server/prisma server/prisma
@@ -9,11 +8,12 @@ COPY client/package.json client/
 RUN npm ci
 COPY . .
 RUN npm run build
+# Descarga ahora el motor de migraciones, para no necesitar internet al arrancar
+RUN cd server && npx prisma -v
 
-FROM node:24-bookworm-slim
+FROM node:24-bookworm
 WORKDIR /app
 ENV NODE_ENV=production CLIENT_DIST=/app/client/dist
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build --chown=node:node /app /app
 USER node
 WORKDIR /app/server
