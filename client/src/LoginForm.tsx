@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError, type SessionUser } from "./api";
 import { ConnectionStatus } from "./ConnectionStatus";
-import { BrandMark } from "./Icon";
+import { BrandMark, Icon } from "./Icon";
 
 interface Props {
   /** Aviso previo, por ejemplo "tu sesión expiró". */
@@ -36,7 +36,7 @@ export function LoginForm({ notice, onLogin }: Props) {
       <div className="auth__head">
         <BrandMark />
         <h1>QR Eventos</h1>
-        <p className="subtitle">Inicia sesión para continuar</p>
+        <p className="subtitle">Control de acceso e invitados</p>
       </div>
 
       {notice && (
@@ -46,6 +46,8 @@ export function LoginForm({ notice, onLogin }: Props) {
       )}
 
       <form onSubmit={submit} className="form card" noValidate>
+        <h2>Iniciar sesión</h2>
+        <p className="subtitle">Ingresa con tu cuenta de administrador o Staff</p>
         <label htmlFor="username">Usuario</label>
         <input
           id="username"
@@ -83,6 +85,7 @@ export function LoginForm({ notice, onLogin }: Props) {
         )}
 
         <button type="submit" className="btn btn--primary" disabled={busy}>
+          <Icon name="login" />
           {busy ? "Ingresando…" : "Ingresar"}
         </button>
       </form>

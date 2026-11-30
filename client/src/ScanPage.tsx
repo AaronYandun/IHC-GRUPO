@@ -3,6 +3,7 @@ import { api, ApiError, type ScanEvent, type ScanOutcome, type ScanResultKind } 
 import { formatEventDate } from "./format";
 import { loadPref, savePref, signal, type Tone } from "./feedback";
 import { useErrorHandler } from "./hooks";
+import { Icon } from "./Icon";
 import { QrScanner, type CameraErrorKind } from "./QrScanner";
 
 interface Props {
@@ -217,10 +218,11 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
     <section className="scanner" aria-label="Escaneo de códigos">
       <div className="scanner__head">
         <div>
-          <p className="muted">Evento</p>
+          <p className="muted">Evento activo</p>
           <strong className="scanner__event">{event.name}</strong>
         </div>
         <button type="button" className="btn btn--secondary" onClick={onChangeEvent}>
+          <Icon name="swap" />
           Cambiar evento
         </button>
       </div>
@@ -277,6 +279,7 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
           {digits.length === 10 ? "Listo para validar" : `${digits.length} de 10 dígitos`}
         </small>
         <button type="submit" className="btn btn--primary btn--xl" disabled={digits.length !== 10 || busy || shown !== null || !online}>
+          <Icon name="check" />
           {busy ? "Validando…" : "Validar código"}
         </button>
       </form>
@@ -335,6 +338,7 @@ function ResultPanel({ shown, onNext, onConfirm }: { shown: Shown; onNext: () =>
             {guest.firstName} {guest.lastName}
           </p>
           <p className="result__passes">
+            <Icon name={look.tone === "bad" ? "ban" : "ticket"} />
             Pases restantes: {guest.passesRemaining} de {guest.passesTotal}
           </p>
         </>
@@ -357,6 +361,7 @@ function ResultPanel({ shown, onNext, onConfirm }: { shown: Shown; onNext: () =>
       ) : (
         <button ref={nextRef} type="button" className="btn btn--xl result__btn" onClick={onNext}>
           Siguiente
+          <Icon name="arrow" />
         </button>
       )}
     </div>

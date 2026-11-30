@@ -72,9 +72,11 @@ export function EventsPage({ onSessionExpired }: Props) {
 
       <div className="segmented" role="group" aria-label="Filtro de eventos">
         <button type="button" aria-pressed={!showArchived} onClick={() => setShowArchived(false)}>
+          <Icon name="calendar" />
           Activos e inactivos
         </button>
         <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived(true)}>
+          <Icon name="archive" />
           Archivados
         </button>
       </div>
@@ -145,6 +147,7 @@ export function EventsPage({ onSessionExpired }: Props) {
             <div className="event__actions">
               {ev.status !== "ARCHIVED" && (
                 <Link to={`/eventos/${ev.id}/editar`} className="btn btn--secondary" aria-label={`Editar ${ev.name}`}>
+                  <Icon name="edit" />
                   Editar
                 </Link>
               )}
@@ -155,6 +158,7 @@ export function EventsPage({ onSessionExpired }: Props) {
                   aria-label={`Desactivar ${ev.name}`}
                   onClick={() => changeStatus(ev, "INACTIVE", "Evento desactivado")}
                 >
+                  <Icon name="pause" />
                   Desactivar
                 </button>
               )}
@@ -165,6 +169,7 @@ export function EventsPage({ onSessionExpired }: Props) {
                   aria-label={`Activar ${ev.name}`}
                   onClick={() => changeStatus(ev, "ACTIVE", "Evento activado")}
                 >
+                  <Icon name="play" />
                   Activar
                 </button>
               )}
@@ -175,6 +180,7 @@ export function EventsPage({ onSessionExpired }: Props) {
                   aria-label={`Archivar ${ev.name}`}
                   onClick={() => changeStatus(ev, "ARCHIVED", "Evento archivado")}
                 >
+                  <Icon name="archive" />
                   Archivar
                 </button>
               ) : (
@@ -184,6 +190,7 @@ export function EventsPage({ onSessionExpired }: Props) {
                   aria-label={`Restaurar ${ev.name}`}
                   onClick={() => changeStatus(ev, "INACTIVE", "Evento restaurado como inactivo")}
                 >
+                  <Icon name="restore" />
                   Restaurar
                 </button>
               )}
