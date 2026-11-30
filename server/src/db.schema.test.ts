@@ -58,6 +58,13 @@ describe.skipIf(!prisma)("esquema de base de datos", () => {
     expect([a.code, b.code]).toEqual([null, null]);
   });
 
+  it("todas las tablas tienen seguridad por filas activada (la API pública de Supabase no puede leerlas)", async () => {
+    const open = await db.$queryRaw<{ table: string }[]>`
+      SELECT c.relname AS table FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity`;
+    expect(open).toEqual([]);
+  });
+
   it("la columna es CHAR(10) en PostgreSQL", async () => {
     const rows = await db.$queryRaw<{ data_type: string; character_maximum_length: number }[]>`
       SELECT data_type, character_maximum_length FROM information_schema.columns

@@ -25,4 +25,5 @@ npm run dev:client            # en otra terminal: http://localhost:5173
 - [Historias de usuario](docs/historias-usuario.md) y [cambios](docs/historias-nuevas.md)
 - [Plan de fases](docs/plan-de-fases.md)
 - [Informe de cumplimiento](docs/cumplimiento.md)
-- [Despliegue con Docker](docs/despliegue.md)
+- [Publicar en Render + Supabase](docs/despliegue-render.md)
+- [Despliegue en un servidor propio con Docker](docs/despliegue.md)

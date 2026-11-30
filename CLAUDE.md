@@ -30,6 +30,7 @@ Documentos de referencia (en orden de prioridad):
 ├── package.json              # raíz del monorepo (npm workspaces: server, client)
 ├── docker-compose.yml        # PostgreSQL 17 para desarrollo (perfil "correo": servidor de correo de prueba)
 ├── Dockerfile, docker-compose.prod.yml, Caddyfile   # producción con HTTPS (ver docs/despliegue.md)
+├── render.yaml           # publicación en Render con base en Supabase (docs/despliegue-render.md)
 ├── .env / .env.example       # .env NO se versiona; .env.example sí
 ├── docs/
 │   ├── historias-usuario.md

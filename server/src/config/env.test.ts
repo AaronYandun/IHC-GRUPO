@@ -13,6 +13,11 @@ describe("parseEnv", () => {
     expect(env.SERVER_PORT).toBe(4100);
   });
 
+  it("acepta el puerto que indica el servicio en la nube (PORT)", () => {
+    const env = parseEnv({ DATABASE_URL: "postgresql://u:p@localhost/db", PORT: "10000" });
+    expect(env.PORT).toBe(10000);
+  });
+
   it("falla con mensaje claro si falta DATABASE_URL", () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL/);
   });

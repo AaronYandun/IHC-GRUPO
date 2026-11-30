@@ -18,4 +18,5 @@ COPY --from=build --chown=node:node /app /app
 USER node
 WORKDIR /app/server
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/index.js"]
+# Aplica migraciones, crea el administrador si hay ADMIN_PASSWORD (no cambia uno existente) y arranca
+CMD ["sh", "-c", "npx prisma migrate deploy && { [ -z \"$ADMIN_PASSWORD\" ] || node dist/scripts/seed-admin.js; } && exec node dist/index.js"]

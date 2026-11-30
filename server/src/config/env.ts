@@ -6,6 +6,8 @@ import { z } from "zod";
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   SERVER_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  // Los servicios en la nube (Render) indican el puerto en PORT; tiene prioridad
+  PORT: z.coerce.number().int().min(1).max(65535).optional(),
   DATABASE_URL: z
     .string({ error: "Falta DATABASE_URL en el archivo .env" })
     .min(1, "DATABASE_URL no puede estar vacía")

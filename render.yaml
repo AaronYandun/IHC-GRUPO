@@ -1,0 +1,24 @@
+# Despliegue en Render (Blueprint). La base de datos va en Supabase: ver docs/despliegue-render.md
+services:
+  - type: web
+    name: qr-eventos
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /api/health
+    envVars:
+      # Se escriben en el panel de Render; nunca en el repositorio
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SESSION_IDLE_MINUTES
+        value: "30"
+      - key: SESSION_MAX_HOURS
+        value: "12"
+      - key: SCAN_DUPLICATE_SECONDS
+        value: "10"

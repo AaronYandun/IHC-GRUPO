@@ -19,8 +19,9 @@ const app = createApp({
   trustProxy: env.TRUST_PROXY,
 });
 
-const server = app.listen(env.SERVER_PORT, () => {
-  console.log(`API escuchando en http://localhost:${env.SERVER_PORT}`);
+const port = env.PORT ?? env.SERVER_PORT;
+const server = app.listen(port, () => {
+  console.log(`API escuchando en http://localhost:${port}`);
 });
 
 // Cierre ordenado
