@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, type EventItem, type EventStatus } from "./api";
 import { formatEventDate } from "./format";
 import { useErrorHandler } from "./hooks";
+import { Icon } from "./Icon";
 import { PrivacyActions } from "./PrivacyActions";
 
 interface Props {
@@ -101,32 +102,47 @@ export function EventsPage({ onSessionExpired }: Props) {
         {events?.map((ev) => (
           <li key={ev.id} className="card event">
             <div className="event__info">
-              <h2 className="event__name">{ev.name}</h2>
-              <span className={STATUS[ev.status].className}>{STATUS[ev.status].label}</span>
-              <p className="event__meta">{formatEventDate(ev.date)}</p>
-              <p className="event__meta">{ev.venue}</p>
+              <div className="event__head">
+                <h2 className="event__name">{ev.name}</h2>
+                <span className={STATUS[ev.status].className}>{STATUS[ev.status].label}</span>
+              </div>
               <p className="event__meta">
+                <Icon name="calendar" />
+                {formatEventDate(ev.date)}
+              </p>
+              <p className="event__meta">
+                <Icon name="pin" />
+                {ev.venue}
+              </p>
+              <p className="event__meta">
+                <Icon name="users" />
                 {ev.guestCount ?? 0} {ev.guestCount === 1 ? "invitado" : "invitados"}
               </p>
             </div>
-            <div className="event__actions">
+            <div className="event__main">
               {ev.status !== "ARCHIVED" && (
                 <Link to={`/eventos/${ev.id}/importar`} className="btn btn--primary" aria-label={`Importar invitados a ${ev.name}`}>
+                  <Icon name="upload" />
                   Importar invitados
                 </Link>
               )}
               {ev.status !== "ARCHIVED" && (
                 <Link to={`/eventos/${ev.id}/codigos`} className="btn btn--secondary" aria-label={`Códigos y QR de ${ev.name}`}>
+                  <Icon name="qr" />
                   Códigos y QR
                 </Link>
               )}
               {/* También en archivados: se pueden consultar y exportar */}
               <Link to={`/eventos/${ev.id}/panel`} className="btn btn--secondary" aria-label={`Panel de ${ev.name}`}>
+                <Icon name="chart" />
                 Panel
               </Link>
               <Link to={`/eventos/${ev.id}/invitados`} className="btn btn--secondary" aria-label={`Invitados de ${ev.name}`}>
+                <Icon name="users" />
                 Invitados
               </Link>
+            </div>
+            <div className="event__actions">
               {ev.status !== "ARCHIVED" && (
                 <Link to={`/eventos/${ev.id}/editar`} className="btn btn--secondary" aria-label={`Editar ${ev.name}`}>
                   Editar

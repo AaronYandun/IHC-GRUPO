@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
 import type { SessionUser } from "./api";
 import { Header } from "./Header";
+import { Icon } from "./Icon";
 
 interface Props {
   user: SessionUser;
@@ -16,9 +17,18 @@ export function AdminLayout({ user, onLogout }: Props) {
         onLogout={onLogout}
         nav={
           <nav className="nav" aria-label="Secciones">
-            <NavLink to="/eventos">Eventos</NavLink>
-            <NavLink to="/escanear">Escanear</NavLink>
-            <NavLink to="/usuarios">Usuarios</NavLink>
+            <NavLink to="/eventos">
+              <Icon name="calendar" />
+              Eventos
+            </NavLink>
+            <NavLink to="/escanear">
+              <Icon name="scan" />
+              Escanear
+            </NavLink>
+            <NavLink to="/usuarios">
+              <Icon name="users" />
+              Usuarios
+            </NavLink>
           </nav>
         }
       />

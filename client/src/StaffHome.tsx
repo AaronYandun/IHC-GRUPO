@@ -13,7 +13,7 @@ export function StaffHome({ user, onLogout, onSessionExpired }: Props) {
   return (
     <>
       <Header user={user} onLogout={onLogout} />
-      <main className="app">
+      <main className="app app--staff">
         <ScanPage onSessionExpired={onSessionExpired} />
       </main>
     </>
