@@ -26,7 +26,8 @@ const guestSelect = {
   active: true,
   qrGeneratedAt: true,
   // Basta saber si tiene al menos un ingreso válido
-  scans: { where: { result: "VALID" }, select: { id: true }, take: 1 },
+  scans: { where: { result: "VALID", revertedAt: null }, select: { id: true }, take: 1 },
+  emailLogs: { orderBy: { createdAt: "desc" }, select: { status: true, code: true, createdAt: true } },
   // Última impresión vigente y cuántas veces se ha impreso (HU-31)
   printLogs: { orderBy: { printedAt: "desc" }, select: { printedAt: true, superseded: true, user: { select: { username: true } } } },
 } satisfies Prisma.GuestSelect;
@@ -37,8 +38,9 @@ type GuestRow = Prisma.GuestGetPayload<{ select: typeof guestSelect }>;
 const hasEntered = (g: { totalPasses: number; remainingPasses: number; scans: unknown[] }) =>
   g.scans.length > 0 || g.remainingPasses < g.totalPasses;
 
-function toDto({ scans, printLogs, ...g }: GuestRow) {
+function toDto({ scans, printLogs, emailLogs, ...g }: GuestRow) {
   const last = printLogs.find((p) => !p.superseded);
+  const mail = emailLogs.find((m) => m.code === g.code); // el último envío del código actual
   return {
     ...g,
     entered: hasEntered({ ...g, scans }),
@@ -47,6 +49,8 @@ function toDto({ scans, printLogs, ...g }: GuestRow) {
     pendingPrint: !last,
     lastPrintedAt: last?.printedAt ?? null,
     lastPrintedBy: last?.user.username ?? null,
+    emailStatus: mail?.status ?? null,
+    lastEmailAt: mail?.createdAt ?? null,
   };
 }
 
@@ -103,7 +107,7 @@ async function searchIds(prisma: PrismaClient, eventId: string, q: string): Prom
 }
 
 const enteredWhere = (prisma: PrismaClient): Prisma.GuestWhereInput => ({
-  OR: [{ remainingPasses: { lt: prisma.guest.fields.totalPasses } }, { scans: { some: { result: "VALID" } } }],
+  OR: [{ remainingPasses: { lt: prisma.guest.fields.totalPasses } }, { scans: { some: { result: "VALID", revertedAt: null } } }],
 });
 const unprintedWhere: Prisma.GuestWhereInput = { printLogs: { none: { superseded: false } } };
 
@@ -256,5 +260,50 @@ export async function deleteGuest(prisma: PrismaClient, id: string): Promise<voi
     // Los intentos rechazados quedan en el historial (con el código leído), sin el vínculo
     await tx.scan.updateMany({ where: { guestId: id }, data: { guestId: null } });
     await tx.guest.delete({ where: { id } });
+  });
+}
+
+// ---------- Correcciones (HU-13, HU-21) ----------
+
+/** Invalida el código actual (deja de servir de inmediato) y emite uno nuevo. */
+export async function reissueCode(prisma: PrismaClient, id: string, userId: string, reason: string): Promise<GuestDto> {
+  return retryOnCodeCollision(() =>
+    prisma.$transaction(async (tx) => {
+      await lockGuest(tx, id); // no se reemite mientras se está escaneando
+      const guest = await tx.guest.findUnique({ where: { id }, select: { code: true, event: { select: { status: true } } } });
+      if (!guest) throw new GuestError(404, "Invitado no encontrado");
+      assertEditable(guest.event.status);
+      if (!guest.code) throw new GuestError(409, "Este invitado todavía no tiene código.");
+
+      const [code] = await generateUniqueCodes(tx, 1);
+      await tx.revokedCode.create({ data: { code: guest.code, guestId: id, revokedById: userId, reason } });
+      // La credencial anterior ya no sirve: vuelve a estar pendiente de imprimir
+      await tx.printLog.updateMany({ where: { guestId: id }, data: { superseded: true } });
+      const updated = await tx.guest.update({ where: { id }, data: { code: code!, qrGeneratedAt: new Date() }, select: guestSelect });
+      return toDto(updated);
+    }),
+  );
+}
+
+/** Revierte un ingreso registrado por error y devuelve los pases; queda quién, cuándo y por qué. */
+export async function revertScan(prisma: PrismaClient, scanId: string, userId: string, reason: string) {
+  return prisma.$transaction(async (tx) => {
+    const scan = await tx.scan.findUnique({ where: { id: scanId }, select: { guestId: true, result: true, event: { select: { status: true } } } });
+    if (!scan) throw new GuestError(404, "Escaneo no encontrado");
+    if (scan.result !== "VALID" || !scan.guestId) throw new GuestError(409, "Solo se puede revertir un ingreso permitido.");
+    if (scan.event) assertEditable(scan.event.status);
+    await lockGuest(tx, scan.guestId);
+
+    // Marca atómica: dos reversiones a la vez solo devuelven los pases una vez
+    const rows = await tx.$queryRaw<{ persons: number }[]>`
+      UPDATE scans SET reverted_at = (now() AT TIME ZONE 'UTC'), reverted_by_id = ${userId}::uuid, revert_reason = ${reason}
+       WHERE id = ${scanId}::uuid AND reverted_at IS NULL
+   RETURNING persons`;
+    if (rows.length === 0) throw new GuestError(409, "Este ingreso ya fue revertido.");
+    const [guest] = await tx.$queryRaw<{ remaining_passes: number; total_passes: number }[]>`
+      UPDATE guests SET remaining_passes = LEAST(total_passes, remaining_passes + ${rows[0]!.persons}::int), updated_at = now()
+       WHERE id = ${scan.guestId}::uuid
+   RETURNING remaining_passes, total_passes`;
+    return { returned: rows[0]!.persons, passesRemaining: guest!.remaining_passes, passesTotal: guest!.total_passes };
   });
 }

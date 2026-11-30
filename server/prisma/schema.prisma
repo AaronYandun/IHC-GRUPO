@@ -42,9 +42,12 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  scans     Scan[]
-  sessions  Session[]
-  printLogs PrintLog[]
+  scans        Scan[]        @relation("scannedBy")
+  reverted     Scan[]        @relation("revertedBy")
+  sessions     Session[]
+  printLogs    PrintLog[]
+  emailLogs    EmailLog[]
+  revokedCodes RevokedCode[]
 
   @@map("users")
 }
@@ -100,9 +103,11 @@ model Guest {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  event     Event      @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  scans     Scan[]
-  printLogs PrintLog[]
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  scans        Scan[]
+  printLogs    PrintLog[]
+  emailLogs    EmailLog[]
+  revokedCodes RevokedCode[]
 
   @@index([eventId])
   @@map("guests")
@@ -121,7 +126,13 @@ model Scan {
 
   guest Guest? @relation(fields: [guestId], references: [id], onDelete: Restrict)
   event Event? @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  staff User   @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  staff User   @relation("scannedBy", fields: [staffId], references: [id], onDelete: Restrict)
+
+  // Reversión de un ingreso registrado por error (HU-21)
+  revertedAt   DateTime? @map("reverted_at")
+  revertedById String?   @map("reverted_by_id") @db.Uuid
+  revertReason String?   @map("revert_reason")
+  revertedBy   User?     @relation("revertedBy", fields: [revertedById], references: [id], onDelete: Restrict)
 
   @@index([eventId, createdAt])
   @@index([guestId])
@@ -144,4 +155,41 @@ model PrintLog {
 
   @@index([guestId])
   @@map("print_logs")
+}
+
+// Códigos invalidados (HU-13): nunca se vuelven a asignar
+model RevokedCode {
+  code        String   @id @db.Char(10)
+  guestId     String?  @map("guest_id") @db.Uuid
+  revokedById String   @map("revoked_by_id") @db.Uuid
+  reason      String
+  revokedAt   DateTime @default(now()) @map("revoked_at")
+
+  guest     Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  revokedBy User   @relation(fields: [revokedById], references: [id], onDelete: Restrict)
+
+  @@map("revoked_codes")
+}
+
+enum EmailStatus {
+  SENT
+  FAILED
+}
+
+// Estado de cada envío de QR por correo (HU-12)
+model EmailLog {
+  id        String      @id @default(uuid()) @db.Uuid
+  guestId   String      @map("guest_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  to        String
+  code      String      @db.Char(10)
+  status    EmailStatus
+  error     String?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([guestId])
+  @@map("email_logs")
 }

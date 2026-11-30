@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { api, type EventItem, type GuestItem, type GuestList } from "./api";
+import { api, type EmailJob, type EventItem, type GuestItem, type GuestList } from "./api";
+import { POLL_MS } from "./download";
 import { formatDateTime } from "./format";
 import { useErrorHandler } from "./hooks";
 
@@ -34,6 +35,9 @@ export function GuestsPage({ onSessionExpired }: Props) {
   // Invitados marcados para imprimir (se conservan al cambiar de página)
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const request = useRef(0); // para ignorar respuestas de búsquedas anteriores
+  const [reissuing, setReissuing] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [mailJob, setMailJob] = useState<EmailJob | null>(null);
 
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true, state: null });
@@ -76,6 +80,58 @@ export function GuestsPage({ onSessionExpired }: Props) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Avance del envío de correos
+  useEffect(() => {
+    if (!mailJob || mailJob.status !== "running") return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const { job } = await api<{ job: EmailJob }>(`/email-jobs/${mailJob.id}`);
+        if (!active) return;
+        setMailJob({ ...job });
+        if (job.status === "done") await load();
+      } catch (err) {
+        if (!active) return;
+        setMailJob(null);
+        setError(handle(err) || null);
+      }
+    }, POLL_MS);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [mailJob, handle, load]);
+
+  async function sendMail(body: { guestIds?: string[]; onlyPending?: boolean }) {
+    setError(null);
+    setNotice(null);
+    setMailJob(null);
+    try {
+      const { job } = await api<{ job: EmailJob }>(`/events/${id}/emails`, { method: "POST", body });
+      setMailJob(job);
+    } catch (err) {
+      setError(handle(err) || null);
+    }
+  }
+
+  async function reissue(g: GuestItem) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { guest } = await api<{ guest: GuestItem }>(`/guests/${g.id}/reissue`, { method: "POST", body: { reason } });
+      setNotice(`Código reemitido para ${fullName(g)}. El nuevo es ${guest.code}; el anterior ya no es válido. Imprime o envía la credencial nueva.`);
+      setReissuing(null);
+      setReason("");
+      await load();
+    } catch (err) {
+      setError(handle(err) || null);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   /** Ejecuta un cambio sobre un invitado, informa y recarga. */
   async function change(work: () => Promise<unknown>, done: string) {
@@ -208,6 +264,30 @@ export function GuestsPage({ onSessionExpired }: Props) {
         </div>
       )}
 
+      {summary.total > 0 && !archived && (
+        <div className="form__actions" role="group" aria-label="Enviar por correo">
+          <button type="button" className="btn btn--secondary" disabled={selected.size === 0 || mailJob?.status === "running"} onClick={() => sendMail({ guestIds: [...selected] })}>
+            Enviar correo a seleccionados ({selected.size})
+          </button>
+          <button type="button" className="btn btn--secondary" disabled={mailJob?.status === "running"} onClick={() => sendMail({ onlyPending: true })}>
+            Enviar correo a los pendientes
+          </button>
+        </div>
+      )}
+      {mailJob?.status === "running" && (
+        <div role="status" className="progress">
+          <p>
+            Enviando correos: {mailJob.done} de {mailJob.total}
+          </p>
+          <progress max={mailJob.total} value={mailJob.done} aria-label="Avance del envío" />
+        </div>
+      )}
+      {mailJob?.status === "done" && (
+        <p className={mailJob.failed > 0 ? "alert alert--warn" : "alert alert--ok"} role="status">
+          <span aria-hidden="true">{mailJob.failed > 0 ? "!" : "✔"}</span> Correos enviados: {mailJob.sent}. Fallidos: {mailJob.failed}. Omitidos: {mailJob.skipped}.
+        </p>
+      )}
+
       {notice && (
         <p className="alert alert--ok" role="status">
           <span aria-hidden="true">✔</span> {notice}
@@ -256,6 +336,57 @@ export function GuestsPage({ onSessionExpired }: Props) {
                   ? "Pendiente de imprimir"
                   : `Impresa ${g.printCount} ${g.printCount === 1 ? "vez" : "veces"}${g.lastPrintedAt ? ` · última: ${formatDateTime(g.lastPrintedAt)} por ${g.lastPrintedBy}` : ""}`}
               </p>
+              {g.email && (
+                <p className="muted">
+                  {g.emailStatus === "SENT" ? "✔ Correo enviado" : g.emailStatus === "FAILED" ? "✖ Falló el envío del correo" : "Correo sin enviar"}
+                  {g.lastEmailAt ? ` (${formatDateTime(g.lastEmailAt)})` : ""}
+                </p>
+              )}
+              {!archived && g.code && (
+                <div className="guest__actions">
+                  {g.email && g.active && (
+                    <button type="button" className="btn btn--secondary" onClick={() => sendMail({ guestIds: [g.id] })} disabled={mailJob?.status === "running"} aria-label={`Enviar correo a ${fullName(g)}`}>
+                      {g.emailStatus ? "Reenviar correo" : "Enviar correo"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => {
+                      setReissuing(g.id);
+                      setReason("");
+                      setNotice(null);
+                    }}
+                    aria-label={`Reemitir código de ${fullName(g)}`}
+                  >
+                    Reemitir código
+                  </button>
+                </div>
+              )}
+              {reissuing === g.id && (
+                <form
+                  className="form"
+                  aria-label={`Reemitir el código de ${fullName(g)}`}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void reissue(g);
+                  }}
+                >
+                  <p className="alert alert--warn">
+                    <span aria-hidden="true">!</span> El código actual dejará de servir de inmediato.
+                  </p>
+                  <label htmlFor={`reason-${g.id}`}>Motivo</label>
+                  <input id={`reason-${g.id}`} type="text" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
+                  <div className="form__actions">
+                    <button type="submit" className="btn btn--danger" disabled={busy || reason.trim().length < 3}>
+                      Confirmar nuevo código
+                    </button>
+                    <button type="button" className="btn btn--secondary" onClick={() => setReissuing(null)}>
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              )}
               {g.code && g.active && (
                 <div className="guest__actions">
                   <label className="check">

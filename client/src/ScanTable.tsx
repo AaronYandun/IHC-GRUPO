@@ -32,7 +32,7 @@ export function ScanTable({ scans, action }: { scans: ScanRecord[]; action?: (s:
           {scans.map((s) => (
             <tr key={s.id}>
               <td>{formatDateTime(s.createdAt)}</td>
-              <td>{s.revertedAt ? `↩ Revertido: ${s.revertReason}` : RESULT_TEXT[s.result]}</td>
+              <td>{s.revertedAt ? `↩ Revertido por ${s.revertedBy} (${formatDateTime(s.revertedAt)}): ${s.revertReason}` : RESULT_TEXT[s.result]}</td>
               <td>{s.guestName ?? "—"}</td>
               <td>{s.code}</td>
               <td>{s.persons}</td>

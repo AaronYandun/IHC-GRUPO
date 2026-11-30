@@ -130,6 +130,19 @@ export interface GuestItem extends CodeGuest {
   pendingPrint: boolean;
   lastPrintedAt: string | null;
   lastPrintedBy: string | null;
+  /** Resultado del último envío por correo del código actual; null si no se ha enviado. */
+  emailStatus: "SENT" | "FAILED" | null;
+  lastEmailAt: string | null;
+}
+
+export interface EmailJob {
+  id: string;
+  status: "running" | "done";
+  total: number;
+  done: number;
+  sent: number;
+  failed: number;
+  skipped: number;
 }
 
 export interface GuestList {
@@ -197,6 +210,7 @@ export interface ScanRecord {
   guestName: string | null;
   staff: string;
   revertedAt?: string | null;
+  revertedBy?: string | null;
   revertReason?: string | null;
 }
 

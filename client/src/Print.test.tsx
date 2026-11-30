@@ -16,7 +16,7 @@ const gala: EventItem = { id: "e1", name: "Gala", date: "2026-12-05T19:00:00.000
 const ana: GuestItem = {
   id: "g1", eventId: "e1", firstName: "Ana", lastName: "Ejemplo", email: null, phone: null, code: "0012345678",
   totalPasses: 2, remainingPasses: 2, active: true, entered: false, qrGeneratedAt: null,
-  printCount: 0, pendingPrint: true, lastPrintedAt: null, lastPrintedBy: null,
+  printCount: 0, pendingPrint: true, lastPrintedAt: null, lastPrintedBy: null, emailStatus: null, lastEmailAt: null,
 };
 const luis: GuestItem = { ...ana, id: "g2", firstName: "Luis", printCount: 2, pendingPrint: false, lastPrintedAt: "2026-11-30T14:00:00.000Z", lastPrintedBy: "admin" };
 const list = { status: 200, json: { guests: [ana, luis], page: 1, pageSize: 20, total: 2, summary: { total: 2, withCode: 2, withQr: 0, entered: 0, inactive: 0, unprinted: 1 } } };

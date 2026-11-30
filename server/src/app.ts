@@ -4,7 +4,9 @@ import helmet from "helmet";
 import { loadSession } from "./auth/middleware.js";
 import type { SessionConfig } from "./auth/sessions.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
+import type { Mailer } from "./email/mailer.js";
 import { authRouter } from "./routes/auth.js";
+import { correctionsRouter } from "./routes/corrections.js";
 import { credentialsRouter } from "./routes/credentials.js";
 import { eventsRouter } from "./routes/events.js";
 import { guestAdminRouter } from "./routes/guestAdmin.js";
@@ -21,6 +23,8 @@ export interface AppDeps {
   /** Comprueba la conexión a la base de datos; lanza si falla. */
   pingDb: () => Promise<void>;
   session: SessionConfig;
+  /** Enviador de correo; null o ausente si no está configurado. */
+  mailer?: Mailer | null;
   /** Segundos en los que un reescaneo advierte "ya escaneado" (por defecto 10). */
   scanDuplicateSeconds?: number;
   /** Trabajos de ZIP de QR; solo se pasa en pruebas. */
@@ -65,6 +69,7 @@ export function createApp(deps: AppDeps): Express {
   app.use("/api", qrDownloadsRouter(deps.prisma, jobs));
   app.use("/api", credentialsRouter(deps.prisma, jobs));
   app.use("/api", reportsRouter(deps.prisma));
+  app.use("/api", correctionsRouter(deps.prisma, deps.mailer ?? null));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Recurso no encontrado" });

@@ -14,7 +14,7 @@ const viejo: EventItem = { ...gala, id: "e3", name: "Feria 2025", status: "ARCHI
 
 const ana: GuestItem = {
   id: "g1", eventId: "e1", firstName: "Ana", lastName: "Ejemplo", email: "ana@correo.test", phone: "0990000001",
-  code: "0012345678", totalPasses: 3, remainingPasses: 3, active: true, entered: false, qrGeneratedAt: null, printCount: 0, pendingPrint: true, lastPrintedAt: null, lastPrintedBy: null,
+  code: "0012345678", totalPasses: 3, remainingPasses: 3, active: true, entered: false, qrGeneratedAt: null, printCount: 0, pendingPrint: true, lastPrintedAt: null, lastPrintedBy: null, emailStatus: null, lastEmailAt: null,
 };
 const luis: GuestItem = {
   ...ana, id: "g2", firstName: "Luis", lastName: "Prueba", email: null, phone: null,

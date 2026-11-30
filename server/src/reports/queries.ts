@@ -44,6 +44,9 @@ const scanSelect = {
   persons: true,
   guest: { select: { firstName: true, lastName: true, eventId: true } },
   staff: { select: { username: true } },
+  revertedAt: true,
+  revertReason: true,
+  revertedBy: { select: { username: true } },
 } satisfies Prisma.ScanSelect;
 
 export async function findScans(prisma: PrismaClient, eventId: string, filter: ScanFilter, page?: { skip: number; take: number }) {
@@ -53,8 +56,9 @@ export async function findScans(prisma: PrismaClient, eventId: string, filter: S
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     ...page,
   });
-  return rows.map(({ guest, staff, codeEntered, ...s }) => ({
+  return rows.map(({ guest, staff, codeEntered, revertedBy, ...s }) => ({
     ...s,
+    revertedBy: revertedBy?.username ?? null,
     code: codeEntered,
     // Un código de otro evento no muestra el nombre de aquel invitado
     guestName: guest && guest.eventId === eventId ? `${guest.firstName} ${guest.lastName}` : null,

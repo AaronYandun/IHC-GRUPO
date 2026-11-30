@@ -16,6 +16,13 @@ const envSchema = z.object({
   SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(168).default(12),
   // Un reescaneo del mismo código en menos de estos segundos advierte "ya escaneado" antes de descontar
   SCAN_DUPLICATE_SECONDS: z.coerce.number().int().min(0).max(300).default(10),
+  // Correo (opcional): sin SMTP_HOST el envío queda desactivado
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().default("QR Eventos <no-responder@qr-eventos.test>"),
 });
 
 export type Env = z.infer<typeof envSchema>;

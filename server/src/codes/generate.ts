@@ -38,6 +38,9 @@ export async function generateUniqueCodes(db: Db, count: number, rng: () => stri
     for (let i = 0; i < list.length; i += LOOKUP_CHUNK) {
       const rows = await db.guest.findMany({ where: { code: { in: list.slice(i, i + LOOKUP_CHUNK) } }, select: { code: true } });
       for (const r of rows) if (r.code) taken.add(r.code);
+      // Un código revocado tampoco se vuelve a usar
+      const revoked = await db.revokedCode.findMany({ where: { code: { in: list.slice(i, i + LOOKUP_CHUNK) } }, select: { code: true } });
+      for (const r of revoked) taken.add(r.code);
     }
     for (const code of list) if (!taken.has(code)) accepted.add(code);
   }

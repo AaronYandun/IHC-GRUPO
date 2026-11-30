@@ -44,7 +44,7 @@ async function scanSection(prisma: PrismaClient, eventId: string, filter: ScanFi
     ],
     rows: scans.map((s) => [
       formatDate(s.createdAt),
-      RESULT_LABEL[s.result],
+      s.revertedAt ? `Revertido por ${s.revertedBy} (${formatDate(s.revertedAt)}): ${s.revertReason}` : RESULT_LABEL[s.result],
       s.guestName ?? "—",
       s.code,
       String(s.persons),

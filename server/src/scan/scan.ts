@@ -93,6 +93,10 @@ export async function scanCode(prisma: PrismaClient, input: ScanInput): Promise<
   return prisma.$transaction(async (tx) => {
     const found = await tx.guest.findUnique({ where: { code }, select: { id: true, eventId: true } });
     if (!found) {
+      if (await tx.revokedCode.findUnique({ where: { code }, select: { code: true } })) {
+        await log(tx, "REVOKED", null);
+        return { result: "REVOKED", message: "Este código fue revocado. Pide el código nuevo." };
+      }
       await log(tx, "NOT_FOUND", null);
       return { result: "NOT_FOUND", message: MESSAGES.NOT_FOUND };
     }
@@ -136,7 +140,7 @@ export async function scanCode(prisma: PrismaClient, input: ScanInput): Promise<
       const since = new Date(Date.now() - input.duplicateWindowSeconds * 1000);
       const recent =
         input.duplicateWindowSeconds > 0
-          ? await tx.scan.findFirst({ where: { guestId: guest.id, result: "VALID", createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } })
+          ? await tx.scan.findFirst({ where: { guestId: guest.id, result: "VALID", revertedAt: null, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } })
           : null;
       return {
         result: "VALID",
@@ -151,7 +155,7 @@ export async function scanCode(prisma: PrismaClient, input: ScanInput): Promise<
     if (!input.confirmDuplicate && input.duplicateWindowSeconds > 0) {
       const since = new Date(Date.now() - input.duplicateWindowSeconds * 1000);
       const recent = await tx.scan.findFirst({
-        where: { guestId: guest.id, result: "VALID", createdAt: { gte: since } },
+        where: { guestId: guest.id, result: "VALID", revertedAt: null, createdAt: { gte: since } },
         orderBy: { createdAt: "desc" },
         select: { createdAt: true },
       });
