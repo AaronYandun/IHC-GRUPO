@@ -21,6 +21,9 @@ npm run dev:server            # en una terminal
 npm run dev:client            # en otra terminal: http://localhost:5173
 ```
 
+## Modo tutorial
+El botón **Tutorial** recorre las 32 historias de usuario con los perfiles Administrador y Staff, haciendo las acciones de verdad. Guía para exponer: [docs/tutorial.md](docs/tutorial.md).
+
 ## Documentación
 - [Historias de usuario](docs/historias-usuario.md) y [cambios](docs/historias-nuevas.md)
 - [Plan de fases](docs/plan-de-fases.md)

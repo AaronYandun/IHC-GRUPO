@@ -473,6 +473,35 @@ textarea:focus-visible,
   gap: 1rem;
 }
 
+.topbar__tools {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+}
+
+@media (max-width: 480px) {
+  .topbar__tools .btn {
+    padding-inline: 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  /* En el celular el botón del tutorial muestra solo el icono (el texto sigue para lectores de pantalla) */
+  .topbar__tour-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.auth__tour {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 0.5rem;
+}
+
 .topbar__id {
   display: flex;
   align-items: center;

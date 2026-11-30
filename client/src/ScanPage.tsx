@@ -105,7 +105,7 @@ function EventChooser({ events, onChoose }: { events: ScanEvent[]; onChoose: (id
       <ul className="choose-list">
         {events.map((e) => (
           <li key={e.id}>
-            <button type="button" className="choose" onClick={() => onChoose(e.id)}>
+            <button type="button" className="choose" data-event-id={e.id} onClick={() => onChoose(e.id)}>
               <strong>{e.name}</strong>
               <span>{formatEventDate(e.date)}</span>
               <span>{e.venue}</span>

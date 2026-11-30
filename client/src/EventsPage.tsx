@@ -75,7 +75,7 @@ export function EventsPage({ onSessionExpired }: Props) {
           <Icon name="calendar" />
           Activos e inactivos
         </button>
-        <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived(true)}>
+        <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived(true)} data-tour="tab-archived">
           <Icon name="archive" />
           Archivados
         </button>
@@ -102,7 +102,7 @@ export function EventsPage({ onSessionExpired }: Props) {
 
       <ul className="event-list">
         {events?.map((ev) => (
-          <li key={ev.id} className="card event">
+          <li key={ev.id} className="card event" data-event-id={ev.id} data-event-name={ev.name}>
             <div className="event__info">
               <div className="event__head">
                 <h2 className="event__name">{ev.name}</h2>
@@ -178,6 +178,7 @@ export function EventsPage({ onSessionExpired }: Props) {
                   type="button"
                   className="btn btn--secondary"
                   aria-label={`Archivar ${ev.name}`}
+                  data-tour="archive"
                   onClick={() => changeStatus(ev, "ARCHIVED", "Evento archivado")}
                 >
                   <Icon name="archive" />

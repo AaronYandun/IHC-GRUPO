@@ -1,0 +1,340 @@
+/* ---- Modo tutorial ---- */
+.tour-spot {
+  position: fixed;
+  z-index: 150;
+  border: 3px solid #f59e0b;
+  border-radius: 0.9rem;
+  box-shadow: 0 0 0 9999px rgb(15 10 60 / 0.38);
+  pointer-events: none; /* lo resaltado se puede usar normalmente */
+}
+
+.tour {
+  position: fixed;
+  z-index: 200;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 46vh;
+  padding: 0.75rem 0.9rem;
+  overflow-y: auto;
+  font-size: 0.92rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 40px -12px rgb(15 10 60 / 0.55);
+}
+
+body:has(.nav) .tour {
+  bottom: 4.9rem;
+}
+
+.tour.tour--top,
+body:has(.nav) .tour.tour--top {
+  top: 0.6rem;
+  bottom: auto;
+}
+
+/* Con un resultado a pantalla completa la guía se reduce para no taparlo */
+.tour.tour--compact {
+  max-height: 11.5rem;
+}
+
+.tour--compact .tour__stories,
+.tour--compact .tour__progress,
+.tour--compact .tour__note,
+.tour--compact .tour__done,
+.tour--compact > .tour__actions {
+  display: none;
+}
+
+.tour__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tour__bar > :first-child {
+  margin: 0 auto 0 0;
+}
+
+.tour__count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tour__tool {
+  min-height: 2rem;
+  padding: 0.2rem 0.55rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--soft);
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.tour__progress {
+  flex: none;
+  width: 100%;
+  height: 0.35rem;
+  overflow: hidden;
+  appearance: none;
+  background: var(--soft);
+  border: 0;
+  border-radius: 999px;
+}
+
+.tour__progress::-webkit-progress-bar {
+  background: var(--soft);
+}
+
+.tour__progress::-webkit-progress-value {
+  background: var(--primary);
+}
+
+.tour__progress::-moz-progress-bar {
+  background: var(--primary);
+}
+
+.tour__stories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour__story {
+  padding: 0.15rem 0.55rem;
+  font-size: 0.78rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+}
+
+.tour__story span {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tour__story--demo {
+  color: var(--ok-border);
+  background: var(--ok-bg);
+}
+
+.tour__story--partial {
+  color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+.tour__story--explain {
+  color: var(--info-border);
+  background: var(--info-bg);
+}
+
+.tour h2.tour__title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--primary);
+}
+
+.tour__body p {
+  margin: 0 0 0.3rem;
+}
+
+.tour__note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.tour__warn {
+  font-weight: 600;
+  color: var(--warn-border);
+}
+
+.tour__done {
+  font-weight: 700;
+  color: var(--ok-border);
+}
+
+.tour__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tour .tour__actions .btn {
+  flex: 1 1 auto;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.tour-pill {
+  position: fixed;
+  z-index: 200;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  box-shadow: 0 12px 28px -10px rgb(15 10 60 / 0.6);
+}
+
+body:has(.nav) .tour-pill {
+  bottom: 5rem;
+}
+
+/* Deja espacio para desplazar el contenido por encima de la guía */
+body.tour-open .app {
+  padding-bottom: 50vh;
+}
+
+.tour-welcome {
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(15 10 60 / 0.55);
+}
+
+.tour-welcome__card {
+  width: 100%;
+  max-width: 26rem;
+  max-height: 92vh;
+  padding: 1.25rem;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6);
+}
+
+.tour-welcome__card h2 {
+  margin: 0 0 0.5rem;
+}
+
+.tour-index {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 36rem;
+}
+
+.tour-index p {
+  margin: 0;
+}
+
+.tour-index__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-index__list button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.tour-index__list button:hover,
+.tour-index__list button[aria-current="step"] {
+  background: var(--soft);
+  border-color: var(--primary);
+}
+
+.tour-index__check {
+  flex: none;
+  font-weight: 700;
+  color: var(--ok-border);
+}
+
+.tour-index__tag {
+  flex: none;
+  margin-left: auto;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+/* En computadora la guía es una tarjeta a un lado */
+@media (min-width: 900px) {
+  .tour,
+  body:has(.nav) .tour {
+    right: 1.25rem;
+    bottom: 1.25rem;
+    left: auto;
+    width: 24rem;
+    max-height: 80vh;
+  }
+
+  .tour.tour--top,
+  body:has(.nav) .tour.tour--top {
+    top: 1.25rem;
+    bottom: auto;
+  }
+
+  body:has(.nav) .tour-pill {
+    bottom: 1.25rem;
+  }
+
+  body.tour-open .app {
+    padding-bottom: 12rem;
+  }
+}
+
+/* En el celular el resultado deja libre la parte de arriba, donde está la guía */
+@media (max-width: 899px) {
+  body.tour-open .result {
+    padding-top: 12.5rem;
+  }
+
+  body.tour-open .result__icon {
+    width: 6.5rem;
+    height: 6.5rem;
+    font-size: 3.75rem;
+  }
+
+  body.tour-open .result__title {
+    font-size: 1.9rem;
+  }
+}
+
+/* En pantallas amplias el contenido se corre para que la guía no lo tape */
+@media (min-width: 1200px) {
+  body.tour-open .app {
+    margin-right: 25rem;
+    margin-left: max(0px, calc((100% - 93rem) / 2));
+  }
+}
+
+@media print {
+  .tour,
+  .tour-spot,
+  .tour-pill,
+  .tour-welcome {
+    display: none !important;
+  }
+}

@@ -37,7 +37,7 @@ Documentos de referencia (en orden de prioridad):
 │   ├── historias-nuevas.md
 │   └── plan-de-fases.md
 ├── client/                   # React + Vite + TypeScript
-│   └── src/                  # main.tsx, App.tsx (rutas), páginas (EventsPage, ImportPage, CodesPage, GuestsPage, GuestFormPage, ScanPage, UsersPage...), QrScanner (cámara), feedback (sonido/vibración), api.ts, styles.css, pruebas *.test.tsx
+│   └── src/                  # tour/ (modo tutorial: pasos por historia de usuario), main.tsx, App.tsx (rutas), páginas (EventsPage, ImportPage, CodesPage, GuestsPage, GuestFormPage, ScanPage, UsersPage...), QrScanner (cámara), feedback (sonido/vibración), api.ts, styles.css, pruebas *.test.tsx
 └── server/                   # Express + TypeScript (ESM, NodeNext: imports con extensión .js)
     ├── prisma.config.ts      # lee el .env de la raíz
     ├── prisma/               # schema.prisma y migrations/

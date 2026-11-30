@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, type SessionUser } from "./api";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { BrandMark, Icon } from "./Icon";
+import { useTour } from "./tour/context";
 
 interface Props {
   /** Aviso previo, por ejemplo "tu sesión expiró". */
@@ -15,6 +16,7 @@ export function LoginForm({ notice, onLogin }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const tour = useTour();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -89,6 +91,15 @@ export function LoginForm({ notice, onLogin }: Props) {
           {busy ? "Ingresando…" : "Ingresar"}
         </button>
       </form>
+
+      {tour && (
+        <p className="auth__tour">
+          <button type="button" className="btn btn--secondary" onClick={tour.open}>
+            <Icon name="help" />
+            Ver tutorial
+          </button>
+        </p>
+      )}
 
       <ConnectionStatus />
     </main>
