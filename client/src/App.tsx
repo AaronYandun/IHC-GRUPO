@@ -12,6 +12,7 @@ import { HistoryPage } from "./HistoryPage";
 import { ImportPage } from "./ImportPage";
 import { LoginForm } from "./LoginForm";
 import { PrintPage } from "./PrintPage";
+import { ReportsPage } from "./ReportsPage";
 import { ScanPage } from "./ScanPage";
 import { StaffHome } from "./StaffHome";
 import { UsersPage } from "./UsersPage";
@@ -78,6 +79,7 @@ export function App() {
         <Route path="/eventos/:id/imprimir" element={<PrintPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/panel" element={<DashboardPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/historial" element={<HistoryPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/reportes" element={<ReportsPage onSessionExpired={sessionExpired} />} />
         <Route path="/escanear" element={<ScanPage onSessionExpired={sessionExpired} />} />
         <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
         <Route path="*" element={<Navigate to="/eventos" replace />} />

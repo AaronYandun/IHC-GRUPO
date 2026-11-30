@@ -963,3 +963,48 @@ a.btn {
   width: 5rem;
   font-size: 2.5rem;
 }
+
+/* ---- Reportes (Fase 11) ---- */
+.report h2 {
+  margin-bottom: 0.25rem;
+}
+
+.report header p {
+  margin: 0.15rem 0;
+}
+
+/* Si se imprime la página con el navegador: sin menús y sin partir filas */
+@media print {
+  .no-print,
+  .topbar {
+    display: none !important;
+  }
+
+  .table-wrap {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+
+  .table th {
+    position: static;
+  }
+
+  .table td,
+  .table th {
+    white-space: normal;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}
