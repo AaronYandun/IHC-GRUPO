@@ -433,7 +433,7 @@ describe.skipIf(!prisma)("HU-07 y HU-11 invitados", () => {
       const res = await api.list(ev, "?status=entered&pageSize=1");
       expect(res.body.total).toBe(2);
       expect(res.body.guests).toHaveLength(1);
-      expect(res.body.summary).toEqual({ total: 5, withCode: 5, withQr: 0, entered: 2, inactive: 1 });
+      expect(res.body.summary).toEqual({ total: 5, withCode: 5, withQr: 0, entered: 2, inactive: 1, unprinted: 5 });
       expect(res.body.guests[0].entered).toBe(true);
     });
 

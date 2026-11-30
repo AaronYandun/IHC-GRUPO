@@ -33,3 +33,8 @@ export function formatBytes(bytes: number): string {
   if (kb < 1024) return `${Math.round(kb)} KB`;
   return `${(kb / 1024).toLocaleString("es-EC", { maximumFractionDigits: 1 })} MB`;
 }
+
+/** Fecha y hora cortas, ej. "30/11/2026, 14:05". */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("es-EC", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+}

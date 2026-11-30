@@ -42,8 +42,9 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  scans    Scan[]
-  sessions Session[]
+  scans     Scan[]
+  sessions  Session[]
+  printLogs PrintLog[]
 
   @@map("users")
 }
@@ -99,8 +100,9 @@ model Guest {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  event Event  @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  scans Scan[]
+  event     Event      @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  scans     Scan[]
+  printLogs PrintLog[]
 
   @@index([eventId])
   @@map("guests")
@@ -124,4 +126,22 @@ model Scan {
   @@index([eventId, createdAt])
   @@index([guestId])
   @@map("scans")
+}
+
+// Quién imprimió la credencial de un invitado y cuándo (HU-31)
+model PrintLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  guestId    String   @map("guest_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  design     String
+  code       String   @db.Char(10)
+  // true cuando el código impreso fue revocado: ya no cuenta como "impresa"
+  superseded Boolean  @default(false)
+  printedAt  DateTime @default(now()) @map("printed_at")
+
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([guestId])
+  @@map("print_logs")
 }

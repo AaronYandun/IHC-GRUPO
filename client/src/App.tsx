@@ -9,6 +9,7 @@ import { GuestFormPage } from "./GuestFormPage";
 import { GuestsPage } from "./GuestsPage";
 import { ImportPage } from "./ImportPage";
 import { LoginForm } from "./LoginForm";
+import { PrintPage } from "./PrintPage";
 import { ScanPage } from "./ScanPage";
 import { StaffHome } from "./StaffHome";
 import { UsersPage } from "./UsersPage";
@@ -72,6 +73,7 @@ export function App() {
         <Route path="/eventos/:id/invitados" element={<GuestsPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/invitados/nuevo" element={<GuestFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/invitados/:guestId/editar" element={<GuestFormPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/imprimir" element={<PrintPage onSessionExpired={sessionExpired} />} />
         <Route path="/escanear" element={<ScanPage onSessionExpired={sessionExpired} />} />
         <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
         <Route path="*" element={<Navigate to="/eventos" replace />} />

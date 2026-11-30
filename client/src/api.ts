@@ -125,6 +125,11 @@ export interface GuestItem extends CodeGuest {
   active: boolean;
   /** Ya ingresó: no se puede eliminar, solo desactivar. */
   entered: boolean;
+  printCount: number;
+  /** La credencial con el código actual todavía no se ha impreso. */
+  pendingPrint: boolean;
+  lastPrintedAt: string | null;
+  lastPrintedBy: string | null;
 }
 
 export interface GuestList {
@@ -134,7 +139,7 @@ export interface GuestList {
   /** Cuántos coinciden con la búsqueda y el filtro. */
   total: number;
   /** Totales de todo el evento. */
-  summary: { total: number; withCode: number; withQr: number; entered: number; inactive: number };
+  summary: { total: number; withCode: number; withQr: number; entered: number; inactive: number; unprinted: number };
 }
 
 export interface ZipJob {

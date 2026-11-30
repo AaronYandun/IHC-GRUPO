@@ -20,7 +20,7 @@ Documentos de referencia (en orden de prioridad):
 - **Server:** Node.js + Express + TypeScript.
 - **Base de datos:** PostgreSQL en Docker Compose; **Prisma** para esquema y migraciones.
 - **Validación de entradas:** Zod. **Pruebas:** Vitest.
-- Librerías sugeridas: ExcelJS (Excel), qrcode (generar QR), html5-qrcode (escanear), archiver (ZIP), bcrypt (contraseñas), Puppeteer (PDF, más adelante).
+- Librerías sugeridas: ExcelJS (Excel), qrcode (generar QR), html5-qrcode (escanear), archiver (ZIP), bcrypt (contraseñas), PDFKit y @napi-rs/canvas (credenciales y reportes).
 
 ## Estructura de carpetas
 
@@ -46,6 +46,7 @@ Documentos de referencia (en orden de prioridad):
         ├── events/           # esquemas Zod de eventos y su prueba de integración
         ├── codes/            # generador de códigos de 10 dígitos únicos (+ pruebas)
         ├── qr/               # render del QR en PNG, nombres de archivo y ZIP en segundo plano (zipJobs)
+        ├── credentials/      # diseño de credenciales y render en PDF (PDFKit) y PNG (canvas)
         ├── guests/           # reglas de invitado (compartidas con la importación), alta/edición/borrado y exportación a Excel
         ├── scan/             # validación del código y descuento atómico de pases (+ pruebas de concurrencia)
         ├── import/           # plantilla, lectura de xlsx/csv, validación de invitados (+ pruebas)

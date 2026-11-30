@@ -11,3 +11,19 @@ export function triggerDownload(url: string): void {
   a.click();
   a.remove();
 }
+
+/** Abre el diálogo de impresión para un PDF del servidor. */
+export function printFile(url: string): void {
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  frame.onload = () => {
+    try {
+      frame.contentWindow!.focus();
+      frame.contentWindow!.print();
+    } catch {
+      window.open(url, "_blank");
+    }
+  };
+  frame.src = url;
+  document.body.appendChild(frame);
+}

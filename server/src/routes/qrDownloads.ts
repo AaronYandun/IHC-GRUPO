@@ -25,6 +25,8 @@ const zipBodySchema = z.object({
     .min(1, "Selecciona al menos un invitado")
     .max(MAX_ZIP_SELECTION, `Puedes elegir hasta ${MAX_ZIP_SELECTION.toLocaleString("es-EC")} invitados; para más, descarga todos`)
     .optional(),
+  /** "qr" (solo el QR) o "credential" (credencial completa). */
+  content: z.enum(["qr", "credential"], { error: "Contenido inválido" }).default("qr"),
 });
 
 /** Descarga de QR en PNG y ZIP (HU-10a, HU-32). Solo administrador. */
@@ -63,7 +65,7 @@ export function qrDownloadsRouter(prisma: PrismaClient, zipJobs: ZipJobs): Route
     if (!body.success) return void sendValidationError(res, body.error);
 
     try {
-      const job = await zipJobs.start(req.user!.id, id.data.id, body.data.guestIds ?? null);
+      const job = await zipJobs.start(req.user!.id, id.data.id, body.data.guestIds ?? null, body.data.content);
       res.status(202).json({ job });
     } catch (err) {
       if (err instanceof ZipJobError) return void res.status(err.status).json({ error: err.message });
@@ -72,7 +74,7 @@ export function qrDownloadsRouter(prisma: PrismaClient, zipJobs: ZipJobs): Route
   });
 
   // Avance del ZIP: `done` de `total`
-  router.get("/qr-zip/:id", ...guard, (req, res) => {
+  router.get(["/qr-zip/:id", "/jobs/:id"], ...guard, (req, res) => {
     const id = idParamSchema.safeParse(req.params);
     if (!id.success) return void sendValidationError(res, id.error);
     const job = zipJobs.get(req.user!.id, id.data.id);
@@ -81,12 +83,19 @@ export function qrDownloadsRouter(prisma: PrismaClient, zipJobs: ZipJobs): Route
   });
 
   // Entrega el ZIP terminado
-  router.get("/qr-zip/:id/download", ...guard, (req, res, next) => {
+  router.get(["/qr-zip/:id/download", "/jobs/:id/download"], ...guard, (req, res, next) => {
     const id = idParamSchema.safeParse(req.params);
     if (!id.success) return void sendValidationError(res, id.error);
     const file = zipJobs.file(req.user!.id, id.data.id);
-    if (file === "running") return void res.status(409).json({ error: "El ZIP todavía se está generando." });
+    if (file === "running") return void res.status(409).json({ error: "El archivo todavía se está generando." });
     if (!file) return void res.status(404).json({ error: "La descarga no existe o ya venció. Pídela de nuevo." });
+    // ?inline=1: se abre en el navegador para imprimirlo, en vez de descargarse
+    if (req.query.inline === "1") {
+      res.set({ "Content-Type": file.contentType, "Content-Disposition": `inline; filename="${file.fileName}"` });
+      return void res.sendFile(file.path, (err) => {
+        if (err && !res.headersSent) res.status(404).json({ error: "La descarga ya venció. Pídela de nuevo." });
+      });
+    }
     res.download(file.path, file.fileName, (err) => {
       // Si el archivo ya se borró, se responde 404; si hubo otro error se delega
       if (err && !res.headersSent) {

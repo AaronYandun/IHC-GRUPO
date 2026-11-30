@@ -62,7 +62,7 @@ export const listGuestsSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100, "Máximo 100 invitados por página").default(50),
   /** Busca en nombres, apellidos, correo, teléfono y código, sin importar tildes. */
   q: z.string().trim().max(100, "La búsqueda es demasiado larga").default(""),
-  status: z.enum(["all", "entered", "not_entered", "inactive"], { error: "Filtro inválido" }).default("all"),
+  status: z.enum(["all", "entered", "not_entered", "inactive", "unprinted"], { error: "Filtro inválido" }).default("all"),
 });
 
 export type ListGuestsQuery = z.infer<typeof listGuestsSchema>;

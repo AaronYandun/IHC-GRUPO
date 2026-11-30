@@ -14,7 +14,7 @@ const viejo: EventItem = { ...gala, id: "e3", name: "Feria 2025", status: "ARCHI
 
 const ana: GuestItem = {
   id: "g1", eventId: "e1", firstName: "Ana", lastName: "Ejemplo", email: "ana@correo.test", phone: "0990000001",
-  code: "0012345678", totalPasses: 3, remainingPasses: 3, active: true, entered: false, qrGeneratedAt: null,
+  code: "0012345678", totalPasses: 3, remainingPasses: 3, active: true, entered: false, qrGeneratedAt: null, printCount: 0, pendingPrint: true, lastPrintedAt: null, lastPrintedBy: null,
 };
 const luis: GuestItem = {
   ...ana, id: "g2", firstName: "Luis", lastName: "Prueba", email: null, phone: null,
@@ -34,6 +34,7 @@ const list = (guests: GuestItem[], over: Partial<GuestList> = {}): { status: num
       withQr: 0,
       entered: guests.filter((g) => g.entered).length,
       inactive: guests.filter((g) => !g.active).length,
+      unprinted: guests.filter((g) => g.pendingPrint).length,
     },
     ...over,
   },
@@ -162,7 +163,7 @@ describe("HU-07 listado de invitados", () => {
 
   it("busca una sola vez cuando se deja de escribir y muestra cuántos resultados hay", async () => {
     const calls = await openGuests({
-      "GET /api/events/e1/guests?page=1&pageSize=20&q=pe%C3%B1a": () => list([luis], { summary: { total: 2, withCode: 2, withQr: 0, entered: 1, inactive: 0 } }),
+      "GET /api/events/e1/guests?page=1&pageSize=20&q=pe%C3%B1a": () => list([luis], { summary: { total: 2, withCode: 2, withQr: 0, entered: 1, inactive: 0, unprinted: 0 } }),
     });
     for (const partial of ["p", "pe", "peñ", "peña"]) type(/Buscar por nombre/, partial);
     expect(await screen.findByText("1 resultado")).toBeTruthy();
@@ -172,7 +173,7 @@ describe("HU-07 listado de invitados", () => {
   });
 
   it("sin coincidencias lo dice", async () => {
-    await openGuests({ "GET /api/events/e1/guests?page=1&pageSize=20&q=zzz": () => list([], { summary: { total: 2, withCode: 2, withQr: 0, entered: 1, inactive: 0 } }) });
+    await openGuests({ "GET /api/events/e1/guests?page=1&pageSize=20&q=zzz": () => list([], { summary: { total: 2, withCode: 2, withQr: 0, entered: 1, inactive: 0, unprinted: 0 } }) });
     type(/Buscar por nombre/, "zzz");
     expect(await screen.findByText("Ningún invitado coincide con la búsqueda.")).toBeTruthy();
   });
@@ -192,7 +193,7 @@ describe("HU-07 listado de invitados", () => {
 
   it("pagina de 20 en 20 y retrocede si la página queda vacía", async () => {
     let removed = false;
-    const full = { total: 21, summary: { total: 21, withCode: 21, withQr: 0, entered: 0, inactive: 0 } };
+    const full = { total: 21, summary: { total: 21, withCode: 21, withQr: 0, entered: 0, inactive: 0, unprinted: 0 } };
     await openGuests({
       [LIST]: () => list([ana], removed ? {} : full),
       "GET /api/events/e1/guests?page=2&pageSize=20": () => (removed ? list([], { page: 2 }) : list([{ ...ana, id: "g9", firstName: "Zoe", lastName: "Ultima" }], { ...full, page: 2 })),

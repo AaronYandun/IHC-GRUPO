@@ -29,6 +29,7 @@ export function CodesPage({ onSessionExpired }: Props) {
   // Descarga de ZIP en segundo plano
   const [job, setJob] = useState<ZipJob | null>(null);
   const [startingZip, setStartingZip] = useState(false);
+  const [content, setContent] = useState<"qr" | "credential">("qr");
   const downloadedJob = useRef<string | null>(null);
 
   // Mientras el ZIP se arma, se consulta su avance; al terminar empieza la descarga sola
@@ -106,7 +107,7 @@ export function CodesPage({ onSessionExpired }: Props) {
     setNotice(null);
     setJob(null);
     try {
-      const res = await api<{ job: ZipJob }>(`/events/${id}/qr-zip`, { method: "POST", body: ids ? { guestIds: ids } : {} });
+      const res = await api<{ job: ZipJob }>(`/events/${id}/qr-zip`, { method: "POST", body: { ...(ids ? { guestIds: ids } : {}), ...(content === "credential" ? { content } : {}) } });
       setJob(res.job);
     } catch (err) {
       setError(handle(err) || null);
@@ -236,6 +237,10 @@ export function CodesPage({ onSessionExpired }: Props) {
               <h2 id="download-title">Descargar QR</h2>
               <p className="muted">Cada archivo se llama código_apellido_nombre.png y es de alta resolución (1024 × 1024 px) con margen blanco.</p>
               <label className="check">
+                <input type="checkbox" checked={content === "credential"} onChange={(e) => setContent(e.target.checked ? "credential" : "qr")} />
+                En el ZIP, incluir la credencial completa (no solo el QR)
+              </label>
+              <label className="check">
                 <input type="checkbox" checked={allPageSelected} onChange={togglePage} disabled={downloadable.length === 0} />
                 Seleccionar los de esta página
               </label>
@@ -327,6 +332,9 @@ export function CodesPage({ onSessionExpired }: Props) {
                       </label>
                       <a href={`/api/guests/${g.id}/qr/download`} download className="btn btn--secondary" aria-label={`Descargar PNG de ${g.firstName} ${g.lastName}`}>
                         Descargar PNG
+                      </a>
+                      <a href={`/api/guests/${g.id}/credential.png?download=1`} download className="btn btn--secondary" aria-label={`Descargar credencial de ${g.firstName} ${g.lastName}`}>
+                        Credencial PNG
                       </a>
                     </>
                   )}

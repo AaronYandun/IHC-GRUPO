@@ -27,6 +27,8 @@ const guestSelect = {
   qrGeneratedAt: true,
   // Basta saber si tiene al menos un ingreso válido
   scans: { where: { result: "VALID" }, select: { id: true }, take: 1 },
+  // Última impresión vigente y cuántas veces se ha impreso (HU-31)
+  printLogs: { orderBy: { printedAt: "desc" }, select: { printedAt: true, superseded: true, user: { select: { username: true } } } },
 } satisfies Prisma.GuestSelect;
 
 type GuestRow = Prisma.GuestGetPayload<{ select: typeof guestSelect }>;
@@ -35,8 +37,17 @@ type GuestRow = Prisma.GuestGetPayload<{ select: typeof guestSelect }>;
 const hasEntered = (g: { totalPasses: number; remainingPasses: number; scans: unknown[] }) =>
   g.scans.length > 0 || g.remainingPasses < g.totalPasses;
 
-function toDto({ scans, ...g }: GuestRow) {
-  return { ...g, entered: hasEntered({ ...g, scans }) };
+function toDto({ scans, printLogs, ...g }: GuestRow) {
+  const last = printLogs.find((p) => !p.superseded);
+  return {
+    ...g,
+    entered: hasEntered({ ...g, scans }),
+    printCount: printLogs.length,
+    /** true si la credencial con el código actual todavía no se ha impreso. */
+    pendingPrint: !last,
+    lastPrintedAt: last?.printedAt ?? null,
+    lastPrintedBy: last?.user.username ?? null,
+  };
 }
 
 export type GuestDto = ReturnType<typeof toDto>;
@@ -91,20 +102,28 @@ async function searchIds(prisma: PrismaClient, eventId: string, q: string): Prom
   return rows.map((r) => r.id);
 }
 
-export async function listGuests(prisma: PrismaClient, eventId: string, query: ListGuestsQuery) {
-  const entered: Prisma.GuestWhereInput = {
-    OR: [{ remainingPasses: { lt: prisma.guest.fields.totalPasses } }, { scans: { some: { result: "VALID" } } }],
-  };
-  const where: Prisma.GuestWhereInput = {
+const enteredWhere = (prisma: PrismaClient): Prisma.GuestWhereInput => ({
+  OR: [{ remainingPasses: { lt: prisma.guest.fields.totalPasses } }, { scans: { some: { result: "VALID" } } }],
+});
+const unprintedWhere: Prisma.GuestWhereInput = { printLogs: { none: { superseded: false } } };
+
+/** Condición de la búsqueda y el filtro: la comparten el listado y la impresión. */
+export async function guestFilter(prisma: PrismaClient, eventId: string, query: Pick<ListGuestsQuery, "q" | "status">): Promise<Prisma.GuestWhereInput> {
+  return {
     eventId,
     ...(query.q ? { id: { in: await searchIds(prisma, eventId, query.q) } } : {}),
-    ...(query.status === "entered" ? entered : {}),
-    ...(query.status === "not_entered" ? { NOT: entered } : {}),
+    ...(query.status === "entered" ? enteredWhere(prisma) : {}),
+    ...(query.status === "not_entered" ? { NOT: enteredWhere(prisma) } : {}),
     ...(query.status === "inactive" ? { active: false } : {}),
+    ...(query.status === "unprinted" ? unprintedWhere : {}),
   };
+}
+
+export async function listGuests(prisma: PrismaClient, eventId: string, query: ListGuestsQuery) {
+  const where = await guestFilter(prisma, eventId, query);
   const all: Prisma.GuestWhereInput = { eventId };
 
-  const [guests, total, count, withCode, withQr, enteredCount, inactive] = await Promise.all([
+  const [guests, total, count, withCode, withQr, enteredCount, inactive, unprinted] = await Promise.all([
     prisma.guest.findMany({
       where,
       select: guestSelect,
@@ -116,8 +135,9 @@ export async function listGuests(prisma: PrismaClient, eventId: string, query: L
     prisma.guest.count({ where: all }),
     prisma.guest.count({ where: { ...all, code: { not: null } } }),
     prisma.guest.count({ where: { ...all, qrGeneratedAt: { not: null } } }),
-    prisma.guest.count({ where: { ...all, ...entered } }),
+    prisma.guest.count({ where: { ...all, ...enteredWhere(prisma) } }),
     prisma.guest.count({ where: { ...all, active: false } }),
+    prisma.guest.count({ where: { ...all, ...unprintedWhere } }),
   ]);
 
   return {
@@ -127,7 +147,7 @@ export async function listGuests(prisma: PrismaClient, eventId: string, query: L
     /** Cuántos coinciden con la búsqueda y el filtro. */
     total,
     /** Totales de todo el evento. */
-    summary: { total: count, withCode, withQr, entered: enteredCount, inactive },
+    summary: { total: count, withCode, withQr, entered: enteredCount, inactive, unprinted },
   };
 }
 

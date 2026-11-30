@@ -15,7 +15,7 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 | 6 | Descarga PNG y ZIP | HU-10a, HU-32 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
 | 7 | Escaneo y descuento de pases | HU-14, HU-15, HU-16, HU-17, HU-18, HU-20 | ✅ hecha (cámara real y celular: a cargo del usuario) |
 | 8 | Invitados, listado y Excel con códigos | HU-07, HU-11 | ✅ hecha (pruebas manuales de interfaz a cargo del usuario) |
-| 9 | Impresión de credenciales | HU-31, HU-10b (PDF credencial) | ⏳ pendiente |
+| 9 | Impresión de credenciales | HU-31, HU-10b (PDF credencial) | ✅ hecha (impresión en papel real: a cargo del usuario) |
 | 10 | Panel, historial y varias personas por escaneo | HU-22, HU-23, HU-19 | ⏳ pendiente |
 | 11 | Reportes e impresión de reportes | HU-24, HU-30 | ⏳ pendiente |
 | 12 | Revocar, revertir y correo | HU-13, HU-21, HU-12 | ⏳ pendiente |
@@ -49,7 +49,8 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 - **Fase 8:** pantalla «Invitados» por evento (`/eventos/:id/invitados`) con búsqueda sin importar tildes (nombre, correo, teléfono o código), filtros (ya ingresaron, no han ingresado, inactivos), resumen y paginación de 20. El administrador agrega (el código se asigna solo; el QR se genera en «Códigos y QR»), edita, desactiva/activa y elimina. «Exportar a Excel» descarga todo el evento con código (como texto, con sus ceros), pases asignados, usados y restantes, estado y si tiene QR, más una hoja «Evento».
   - **Reglas:** mismas validaciones y regla de duplicados que la importación. El código no se edita. El total de pases se puede cambiar conservando los usados, nunca por debajo de ellos (una sola sentencia atómica). **Ya ingresó** (tiene un escaneo válido o pases descontados) ⇒ no se elimina, solo se desactiva. Al eliminar a quien no ingresó, sus intentos rechazados quedan en el historial sin el vínculo. Evento archivado: solo consulta y exportación.
   - **Excel:** los textos que empiecen como una fórmula (`=`, `@`, o `+`/`-` que no sean un teléfono) se anteponen con un apóstrofo.
-- **Fase 9:** diseños: una por hoja, 8 por hoja A4, tarjeta 85 x 54 mm; registro de impresiones; filtro "pendientes de imprimir"; PDF en servidor con Puppeteer para lotes grandes. Habilita la "credencial completa en PNG" de HU-32.
+- **Fase 9:** desde «Invitados» se imprime la credencial de uno, de los seleccionados, de todos o de los que cumplen la búsqueda/filtro (incluido «Pendientes de imprimir»). Diseños: 8 por hoja A4 (con guías de corte), una por hoja A4 y tarjeta 85 × 54 mm. Cada credencial lleva QR, nombre, evento, fecha, lugar, pases y el código bajo el QR. Vista previa, PDF generado en el servidor en segundo plano, «Imprimir» (registra quién, cuándo y cuántas veces), «Guardar como PDF» (no registra) y credencial completa en PNG, suelta o en ZIP.
+  - Se usó **PDFKit** y **@napi-rs/canvas** en vez de Puppeteer: no descargan un navegador, el PDF es vectorial y soporta miles de credenciales. La fuente DejaVu va incluida (tildes y ñ iguales en cualquier equipo). Los invitados desactivados o sin código no se imprimen.
 - **Fase 11:** HU-30 reutiliza la vista de impresión A4 (evento, fecha de generación, filtros, número de página, filas sin cortar).
 - **Fase 13:** limitar intentos de login (fuerza bruta), HU-27 modo offline, HU-28 prueba con 5.000+ registros, HU-26 revisión de seguridad/HTTPS, HU-29 anonimizar o eliminar datos al cerrar el evento, despliegue.
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, type EventItem, type GuestItem, type GuestList } from "./api";
+import { formatDateTime } from "./format";
 import { useErrorHandler } from "./hooks";
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300; // se espera a que la persona deje de escribir
 
-type Filter = "all" | "entered" | "not_entered" | "inactive";
+type Filter = "all" | "entered" | "not_entered" | "inactive" | "unprinted";
 
 const fullName = (g: GuestItem) => `${g.firstName} ${g.lastName}`;
 
@@ -30,6 +31,8 @@ export function GuestsPage({ onSessionExpired }: Props) {
   const [notice, setNotice] = useState<string | null>((location.state as { notice?: string } | null)?.notice ?? null);
   const [confirming, setConfirming] = useState<string | null>(null); // invitado que se va a eliminar
   const [busy, setBusy] = useState(false);
+  // Invitados marcados para imprimir (se conservan al cambiar de página)
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const request = useRef(0); // para ignorar respuestas de búsquedas anteriores
 
   useEffect(() => {
@@ -92,6 +95,14 @@ export function GuestsPage({ onSessionExpired }: Props) {
       setConfirming(null);
     }
   }
+
+  const print = (state: object) => navigate(`/eventos/${id}/imprimir`, { state });
+  const toggle = (guestId: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(guestId)) next.add(guestId);
+      return next;
+    });
 
   const setActive = (g: GuestItem, active: boolean) =>
     change(
@@ -182,8 +193,20 @@ export function GuestsPage({ onSessionExpired }: Props) {
           <option value="entered">Ya ingresaron</option>
           <option value="not_entered">No han ingresado</option>
           <option value="inactive">Inactivos</option>
+          <option value="unprinted">Pendientes de imprimir</option>
         </select>
       </div>
+
+      {summary.total > 0 && (
+        <div className="form__actions" role="group" aria-label="Imprimir credenciales">
+          <button type="button" className="btn btn--secondary" disabled={selected.size === 0} onClick={() => print({ guestIds: [...selected] })}>
+            Imprimir seleccionados ({selected.size})
+          </button>
+          <button type="button" className="btn btn--secondary" disabled={data.total === 0} onClick={() => print({ q: query.q, status: query.status })}>
+            {filtering ? "Imprimir los del filtro" : "Imprimir todos"} ({data.total})
+          </button>
+        </div>
+      )}
 
       {notice && (
         <p className="alert alert--ok" role="status">
@@ -228,6 +251,22 @@ export function GuestsPage({ onSessionExpired }: Props) {
                 <span className={g.active ? "tag tag--ok" : "tag tag--off"}>{g.active ? "✔ Activo" : "✖ Inactivo"}</span>
                 <span className={g.entered ? "tag tag--ok" : "tag tag--warn"}>{g.entered ? "✔ Ya ingresó" : "○ Sin ingresar"}</span>
               </p>
+              <p className="muted">
+                {g.pendingPrint
+                  ? "Pendiente de imprimir"
+                  : `Impresa ${g.printCount} ${g.printCount === 1 ? "vez" : "veces"}${g.lastPrintedAt ? ` · última: ${formatDateTime(g.lastPrintedAt)} por ${g.lastPrintedBy}` : ""}`}
+              </p>
+              {g.code && g.active && (
+                <div className="guest__actions">
+                  <label className="check">
+                    <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggle(g.id)} aria-label={`Seleccionar a ${fullName(g)}`} />
+                    Seleccionar
+                  </label>
+                  <button type="button" className="btn btn--secondary" onClick={() => print({ guestIds: [g.id] })} aria-label={`Credencial de ${fullName(g)}`}>
+                    Credencial
+                  </button>
+                </div>
+              )}
             </div>
 
             {!archived &&

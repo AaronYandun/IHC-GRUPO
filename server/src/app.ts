@@ -5,6 +5,7 @@ import { loadSession } from "./auth/middleware.js";
 import type { SessionConfig } from "./auth/sessions.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import { authRouter } from "./routes/auth.js";
+import { credentialsRouter } from "./routes/credentials.js";
 import { eventsRouter } from "./routes/events.js";
 import { guestAdminRouter } from "./routes/guestAdmin.js";
 import { guestImportRouter } from "./routes/guestImport.js";
@@ -59,7 +60,9 @@ export function createApp(deps: AppDeps): Express {
   app.use("/api", guestsRouter(deps.prisma));
   app.use("/api", guestAdminRouter(deps.prisma));
   app.use("/api", scanRouter(deps.prisma, { duplicateWindowSeconds: deps.scanDuplicateSeconds ?? 10 }));
-  app.use("/api", qrDownloadsRouter(deps.prisma, deps.zipJobs ?? new ZipJobs({ prisma: deps.prisma })));
+  const jobs = deps.zipJobs ?? new ZipJobs({ prisma: deps.prisma });
+  app.use("/api", qrDownloadsRouter(deps.prisma, jobs));
+  app.use("/api", credentialsRouter(deps.prisma, jobs));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Recurso no encontrado" });
