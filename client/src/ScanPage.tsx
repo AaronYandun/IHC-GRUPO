@@ -127,6 +127,8 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
   // "Preguntar cuántas personas": se consulta primero y se confirma la cantidad
   const [group, setGroup] = useState(() => loadPref(GROUP_KEY) === "on");
 
+  const online = useOnline();
+
   // Referencias para que la cámara no dispare dos validaciones del mismo QR a la vez
   const busyRef = useRef(false);
   const shownRef = useRef(false);
@@ -169,7 +171,7 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
   // Cada QR leído por la cámara
   const onCameraCode = useCallback(
     (text: string) => {
-      if (busyRef.current || shownRef.current) return;
+      if (busyRef.current || shownRef.current || !navigator.onLine) return;
       const last = lastCode.current;
       if (text === last.code && Date.now() - last.at < SAME_CODE_COOLDOWN_MS) return;
       void validate(text);
@@ -223,6 +225,12 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
         </button>
       </div>
 
+      {!online && (
+        <p className="alert alert--error alert--offline" role="alert">
+          <span aria-hidden="true">✖</span> Sin conexión a internet. No se puede validar ningún ingreso hasta recuperar la red.
+        </p>
+      )}
+
       {cameraError ? (
         <div className="alert alert--warn" role="alert">
           <span aria-hidden="true">!</span>
@@ -268,7 +276,7 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
         <small id="manual-help" aria-live="polite">
           {digits.length === 10 ? "Listo para validar" : `${digits.length} de 10 dígitos`}
         </small>
-        <button type="submit" className="btn btn--primary btn--xl" disabled={digits.length !== 10 || busy || shown !== null}>
+        <button type="submit" className="btn btn--primary btn--xl" disabled={digits.length !== 10 || busy || shown !== null || !online}>
           {busy ? "Validando…" : "Validar código"}
         </button>
       </form>
@@ -392,4 +400,19 @@ function GroupPanel({ shown, onCancel, onConfirm }: { shown: Shown; onCancel: ()
       </div>
     </div>
   );
+}
+
+/** true mientras el dispositivo tiene red; se actualiza solo. */
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
 }

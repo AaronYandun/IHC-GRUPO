@@ -51,6 +51,8 @@ async function readXlsx(buffer: Buffer): Promise<Tabular> {
     throw new ImportFileError("El archivo no es un Excel (.xlsx) válido.");
   }
 
+  assertReasonableZip(buffer);
+
   const workbook = new ExcelJS.Workbook();
   try {
     await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
@@ -74,6 +76,28 @@ async function readXlsx(buffer: Buffer): Promise<Tabular> {
     throw new ImportFileError(`El archivo tiene demasiadas filas. El máximo es ${MAX_DATA_ROWS.toLocaleString("es-EC")}.`);
   }
   return { sheetName: sheet.name, rows };
+}
+
+/** Máximo de datos que puede ocupar un .xlsx una vez descomprimido. */
+export const MAX_UNZIPPED_BYTES = 100 * 1024 * 1024;
+
+/**
+ * Lee el índice del ZIP y rechaza los archivos que al descomprimirse ocuparían demasiado
+ * ("bombas ZIP"), antes de cargarlos en memoria.
+ */
+export function assertReasonableZip(buffer: Buffer): void {
+  const bad = () => new ImportFileError("No se pudo leer el archivo de Excel. Puede estar dañado; descarga la plantilla e inténtalo de nuevo.");
+  const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0 || end + 22 > buffer.length) throw bad();
+  const entries = buffer.readUInt16LE(end + 10);
+  let offset = buffer.readUInt32LE(end + 16);
+  let total = 0;
+  for (let i = 0; i < entries; i++) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) throw bad();
+    total += buffer.readUInt32LE(offset + 24); // tamaño sin comprimir
+    if (total > MAX_UNZIPPED_BYTES) throw new ImportFileError("El archivo de Excel es demasiado grande al descomprimirse.");
+    offset += 46 + buffer.readUInt16LE(offset + 28) + buffer.readUInt16LE(offset + 30) + buffer.readUInt16LE(offset + 32);
+  }
 }
 
 function decodeText(buffer: Buffer): string {

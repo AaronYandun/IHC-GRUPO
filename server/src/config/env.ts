@@ -16,6 +16,9 @@ const envSchema = z.object({
   SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(168).default(12),
   // Un reescaneo del mismo código en menos de estos segundos advierte "ya escaneado" antes de descontar
   SCAN_DUPLICATE_SECONDS: z.coerce.number().int().min(0).max(300).default(10),
+  // Producción: carpeta del cliente compilado y si hay un proxy HTTPS delante
+  CLIENT_DIST: z.string().optional(),
+  TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // Correo (opcional): sin SMTP_HOST el envío queda desactivado
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),

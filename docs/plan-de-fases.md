@@ -19,7 +19,7 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 | 10 | Panel, historial y varias personas por escaneo | HU-22, HU-23, HU-19 | ✅ hecha |
 | 11 | Reportes e impresión de reportes | HU-24, HU-30 | ✅ hecha (impresión en papel real: a cargo del usuario) |
 | 12 | Revocar, revertir y correo | HU-13, HU-21, HU-12 | ✅ hecha (envío con un servidor de correo real: a cargo del usuario) |
-| 13 | Offline, rendimiento, seguridad y despliegue | HU-27, HU-28, HU-26, HU-29, HU-25 (cierre) | ⏳ pendiente |
+| 13 | Offline, rendimiento, seguridad y despliegue | HU-27, HU-28, HU-26, HU-29, HU-25 (cierre) | ✅ hecha (HU-27 con aviso, sin sincronización offline; publicar en un servidor: a cargo del usuario) |
 
 ## Notas de alcance por fase
 
@@ -54,7 +54,13 @@ Cada fase termina con: pruebas automáticas pasando, resumen corto, lista de pru
 - **Fase 10:** «Panel» por evento con pases totales, consumidos, pendientes, % de asistencia, invitados que ingresaron, rechazos y últimos escaneos, actualizado cada 5 s (consulta periódica, no WebSocket). «Historial» con filtros por resultado, staff y rango horario. Grupos: casilla «Preguntar cuántas personas ingresan» en el escaneo; consulta sin descontar, selector que no pasa de los disponibles y confirmación (por defecto sigue siendo 1 por escaneo).
 - **Fase 11:** «Reportes» (desde el panel): asistencia (resumen, ingresaron, no ingresaron, intentos rechazados), historial con filtros, listado con códigos y resumen. Vista previa en pantalla, «Imprimir», «Guardar como PDF» (A4 con nombre del evento, fecha de generación, filtros y «Página X de Y» en cada hoja; cabecera de tabla repetida; ninguna fila se parte) y Excel con una hoja por sección.
 - **Fase 12:** «Reemitir código» (con motivo): el anterior se rechaza como revocado y nunca se reasigna; la credencial vuelve a estar pendiente de imprimir y de enviar. «Revertir» desde el historial (con motivo): devuelve los pases de forma atómica y registra usuario, fecha y motivo. Correo: opcional por SMTP (`.env`), envío a uno, a seleccionados o a pendientes, estado enviado/fallido y reenvío. Para probar sin enviar nada real: `docker compose --profile correo up -d` (bandeja en http://localhost:8025).
-- **Fase 13:** limitar intentos de login (fuerza bruta), HU-27 modo offline, HU-28 prueba con 5.000+ registros, HU-26 revisión de seguridad/HTTPS, HU-29 anonimizar o eliminar datos al cerrar el evento, despliegue.
+- **Fase 13:**
+  - **HU-27:** se eligió la segunda opción del criterio: aviso claro «Sin conexión» y validación bloqueada. No hay modo offline con sincronización (evita consumir pases dos veces entre equipos sin red).
+  - **HU-28:** pruebas automáticas con 5.000 invitados (importar, generar códigos, ZIP, exportar) y 1.000 credenciales en PDF.
+  - **HU-26:** bloqueo tras 10 fallos de login en 15 min, rechazo de peticiones de otro sitio, límite de descompresión de .xlsx, cookies Secure y HTTPS con Caddy en producción.
+  - **HU-29:** en un evento archivado, «Anonimizar datos» o «Eliminar definitivamente», escribiendo su nombre.
+  - **HU-25:** diseño móvil primero; falta la revisión en dispositivos reales iOS/Android.
+  - **Despliegue:** `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile` y [despliegue.md](despliegue.md).
 
 ## Prioridad original del documento vs. corregida
 

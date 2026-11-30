@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, type EventItem, type EventStatus } from "./api";
 import { formatEventDate } from "./format";
 import { useErrorHandler } from "./hooks";
+import { PrivacyActions } from "./PrivacyActions";
 
 interface Props {
   onSessionExpired: () => void;
@@ -169,6 +170,16 @@ export function EventsPage({ onSessionExpired }: Props) {
                 >
                   Restaurar
                 </button>
+              )}
+              {ev.status === "ARCHIVED" && (
+                <PrivacyActions
+                  event={ev}
+                  onDone={async (message) => {
+                    setNotice(message);
+                    await load();
+                  }}
+                  onError={(err) => setError(handle(err) || null)}
+                />
               )}
             </div>
           </li>

@@ -1,3 +1,4 @@
+import path from "node:path";
 import cookieParser from "cookie-parser";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import helmet from "helmet";
@@ -16,13 +17,21 @@ import { qrDownloadsRouter } from "./routes/qrDownloads.js";
 import { reportsRouter } from "./routes/reports.js";
 import { scanRouter } from "./routes/scan.js";
 import { ZipJobs } from "./qr/zipJobs.js";
+import { privacyRouter } from "./routes/privacy.js";
 import { usersRouter } from "./routes/users.js";
+import { LoginLimiter, rejectCrossSite } from "./security.js";
 
 export interface AppDeps {
   prisma: PrismaClient;
   /** Comprueba la conexión a la base de datos; lanza si falla. */
   pingDb: () => Promise<void>;
   session: SessionConfig;
+  /** Intentos fallidos de login permitidos (por dirección y usuario). */
+  loginLimiter?: LoginLimiter;
+  /** Carpeta del cliente compilado, para servirlo en producción. */
+  clientDir?: string;
+  /** true si hay un proxy HTTPS delante (para conocer la dirección real). */
+  trustProxy?: boolean;
   /** Enviador de correo; null o ausente si no está configurado. */
   mailer?: Mailer | null;
   /** Segundos en los que un reescaneo advierte "ya escaneado" (por defecto 10). */
@@ -36,6 +45,7 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable("x-powered-by");
+  if (deps.trustProxy) app.set("trust proxy", 1);
   app.use(helmet());
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
@@ -56,8 +66,9 @@ export function createApp(deps: AppDeps): Express {
     }
   });
 
+  app.use("/api", rejectCrossSite);
   app.use("/api", loadSession(deps.prisma, deps.session, deps.secureCookies));
-  app.use("/api/auth", authRouter(deps.prisma, deps.session, deps.secureCookies));
+  app.use("/api/auth", authRouter(deps.prisma, deps.session, deps.secureCookies, deps.loginLimiter ?? new LoginLimiter()));
   app.use("/api/users", usersRouter(deps.prisma));
   app.use("/api/events", eventsRouter(deps.prisma));
   // Las rutas de importación declaran su propia protección (ver guestImport.ts)
@@ -70,10 +81,21 @@ export function createApp(deps: AppDeps): Express {
   app.use("/api", credentialsRouter(deps.prisma, jobs));
   app.use("/api", reportsRouter(deps.prisma));
   app.use("/api", correctionsRouter(deps.prisma, deps.mailer ?? null));
+  app.use("/api", privacyRouter(deps.prisma));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Recurso no encontrado" });
   });
+
+  // En producción la misma API entrega la aplicación web
+  if (deps.clientDir) {
+    const dir = path.resolve(deps.clientDir);
+    app.use(express.static(dir));
+    app.use((req, res, next) => {
+      if (req.method !== "GET") return next();
+      res.sendFile(path.join(dir, "index.html"));
+    });
+  }
 
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
     // JSON mal formado u otros errores del cuerpo de la petición

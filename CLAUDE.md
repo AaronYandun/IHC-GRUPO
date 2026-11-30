@@ -28,7 +28,8 @@ Documentos de referencia (en orden de prioridad):
 /
 ├── CLAUDE.md
 ├── package.json              # raíz del monorepo (npm workspaces: server, client)
-├── docker-compose.yml        # PostgreSQL 17 para desarrollo
+├── docker-compose.yml        # PostgreSQL 17 para desarrollo (perfil "correo": servidor de correo de prueba)
+├── Dockerfile, docker-compose.prod.yml, Caddyfile   # producción con HTTPS (ver docs/despliegue.md)
 ├── .env / .env.example       # .env NO se versiona; .env.example sí
 ├── docs/
 │   ├── historias-usuario.md

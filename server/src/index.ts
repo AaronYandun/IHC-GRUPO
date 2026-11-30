@@ -15,6 +15,8 @@ const app = createApp({
   scanDuplicateSeconds: env.SCAN_DUPLICATE_SECONDS,
   mailer: createMailer({ host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE, user: env.SMTP_USER, password: env.SMTP_PASSWORD, from: env.MAIL_FROM }),
   secureCookies: env.NODE_ENV === "production",
+  clientDir: env.CLIENT_DIST,
+  trustProxy: env.TRUST_PROXY,
 });
 
 const server = app.listen(env.SERVER_PORT, () => {

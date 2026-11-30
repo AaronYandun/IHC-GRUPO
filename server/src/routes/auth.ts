@@ -5,11 +5,12 @@ import { loginSchema } from "../auth/schemas.js";
 import { createSession, destroySession, SESSION_COOKIE, type SessionConfig } from "../auth/sessions.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { sendValidationError } from "../http.js";
+import type { LoginLimiter } from "../security.js";
 
 // Mensaje único: no revela si falló el usuario o la contraseña
 const INVALID_CREDENTIALS = "Usuario o contraseña incorrectos";
 
-export function authRouter(prisma: PrismaClient, config: SessionConfig, secure: boolean): Router {
+export function authRouter(prisma: PrismaClient, config: SessionConfig, secure: boolean, limiter: LoginLimiter): Router {
   const router = Router();
 
   router.post("/login", async (req, res) => {
@@ -20,14 +21,22 @@ export function authRouter(prisma: PrismaClient, config: SessionConfig, secure: 
     }
     const { username, password } = parsed.data;
 
+    const key = `${req.ip}|${username}`;
+    if (limiter.isBlocked(key)) {
+      res.status(429).json({ error: "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo." });
+      return;
+    }
+
     const user = await prisma.user.findUnique({ where: { username } });
     // Siempre se ejecuta una comparación bcrypt, exista o no el usuario
     const passwordOk = await verifyPassword(password, user?.passwordHash ?? (await getDummyHash()));
 
     if (!user || !passwordOk || !user.active) {
+      limiter.fail(key);
       res.status(401).json({ error: INVALID_CREDENTIALS });
       return;
     }
+    limiter.success(key);
 
     const { token } = await createSession(prisma, user.id, config);
     res.cookie(SESSION_COOKIE, token, cookieOptions(secure, config));

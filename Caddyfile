@@ -1,0 +1,5 @@
+# Caddy pone HTTPS: con un dominio real obtiene el certificado solo; con "localhost" usa uno local.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:3000
+}
