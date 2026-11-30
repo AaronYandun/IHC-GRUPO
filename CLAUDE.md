@@ -47,6 +47,7 @@ Documentos de referencia (en orden de prioridad):
         ├── codes/            # generador de códigos de 10 dígitos únicos (+ pruebas)
         ├── qr/               # render del QR en PNG, nombres de archivo y ZIP en segundo plano (zipJobs)
         ├── credentials/      # diseño de credenciales y render en PDF (PDFKit) y PNG (canvas)
+        ├── reports/          # consultas del panel, historial y reportes
         ├── guests/           # reglas de invitado (compartidas con la importación), alta/edición/borrado y exportación a Excel
         ├── scan/             # validación del código y descuento atómico de pases (+ pruebas de concurrencia)
         ├── import/           # plantilla, lectura de xlsx/csv, validación de invitados (+ pruebas)

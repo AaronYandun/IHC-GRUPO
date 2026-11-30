@@ -120,6 +120,9 @@ export function EventsPage({ onSessionExpired }: Props) {
                 </Link>
               )}
               {/* También en archivados: se pueden consultar y exportar */}
+              <Link to={`/eventos/${ev.id}/panel`} className="btn btn--secondary" aria-label={`Panel de ${ev.name}`}>
+                Panel
+              </Link>
               <Link to={`/eventos/${ev.id}/invitados`} className="btn btn--secondary" aria-label={`Invitados de ${ev.name}`}>
                 Invitados
               </Link>

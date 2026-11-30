@@ -11,6 +11,7 @@ interface Props {
 
 const EVENT_KEY = "qr.scan.eventId";
 const SOUND_KEY = "qr.scan.sound";
+const GROUP_KEY = "qr.scan.group";
 // Tras cerrar un resultado se ignora el mismo QR un instante, por si sigue frente a la cámara
 const SAME_CODE_COOLDOWN_MS = 2500;
 
@@ -123,6 +124,8 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
   const [shown, setShown] = useState<Shown | null>(null);
   const [busy, setBusy] = useState(false);
   const [sound, setSound] = useState(() => loadPref(SOUND_KEY) !== "off");
+  // "Preguntar cuántas personas": se consulta primero y se confirma la cantidad
+  const [group, setGroup] = useState(() => loadPref(GROUP_KEY) === "on");
 
   // Referencias para que la cámara no dispare dos validaciones del mismo QR a la vez
   const busyRef = useRef(false);
@@ -130,13 +133,19 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
   const lastCode = useRef<{ code: string; at: number }>({ code: "", at: 0 });
 
   const validate = useCallback(
-    async (code: string, confirmDuplicate = false) => {
+    async (code: string, confirmDuplicate = false, persons?: number) => {
       if (busyRef.current) return;
       busyRef.current = true;
       setBusy(true);
       let next: Shown;
       try {
-        const outcome = await api<ScanOutcome>("/scan", { method: "POST", body: { eventId: event.id, code, confirmDuplicate } });
+        const body = {
+          eventId: event.id,
+          code,
+          confirmDuplicate,
+          ...(persons !== undefined ? { persons } : group ? { preview: true } : {}),
+        };
+        const outcome = await api<ScanOutcome>("/scan", { method: "POST", body });
         next = { ...outcome, code };
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
@@ -152,9 +161,9 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
       }
       shownRef.current = true;
       setShown(next);
-      signal(LOOK[next.result].tone, sound);
+      signal("preview" in next && next.preview ? "warn" : LOOK[next.result].tone, sound);
     },
-    [event.id, handle, onSessionExpired, sound],
+    [event.id, handle, onSessionExpired, sound, group],
   );
 
   // Cada QR leído por la cámara
@@ -185,6 +194,16 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
     shownRef.current = false;
     setShown(null);
     return validate(code, true);
+  }
+
+  /** Registra el ingreso del grupo ya confirmado. */
+  function confirmGroup(persons: number) {
+    if (!shown) return;
+    const warned = "secondsAgo" in shown && shown.secondsAgo !== undefined;
+    const code = shown.code;
+    shownRef.current = false;
+    setShown(null);
+    void validate(code, warned, persons);
   }
 
   function toggleSound(on: boolean) {
@@ -255,6 +274,18 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
       </form>
 
       <label className="check">
+        <input
+          type="checkbox"
+          checked={group}
+          onChange={(e) => {
+            setGroup(e.target.checked);
+            savePref(GROUP_KEY, e.target.checked ? "on" : "off");
+          }}
+        />
+        Preguntar cuántas personas ingresan (grupos)
+      </label>
+
+      <label className="check">
         <input type="checkbox" checked={sound} onChange={(e) => toggleSound(e.target.checked)} />
         Sonido y vibración
       </label>
@@ -264,7 +295,12 @@ function Scanner({ event, onChangeEvent, onSessionExpired }: { event: ScanEvent;
           Validando…
         </p>
       )}
-      {shown && <ResultPanel shown={shown} onNext={close} onConfirm={() => void validateAgain(shown.code)} />}
+      {shown &&
+        ("preview" in shown && shown.preview ? (
+          <GroupPanel shown={shown} onCancel={close} onConfirm={confirmGroup} />
+        ) : (
+          <ResultPanel shown={shown} onNext={close} onConfirm={() => void validateAgain(shown.code)} />
+        ))}
     </section>
   );
 }
@@ -315,6 +351,45 @@ function ResultPanel({ shown, onNext, onConfirm }: { shown: Shown; onNext: () =>
           Siguiente
         </button>
       )}
+    </div>
+  );
+}
+
+/** Confirmación del ingreso de un grupo (HU-19): cuántas personas, sin pasar de los pases. */
+function GroupPanel({ shown, onCancel, onConfirm }: { shown: Shown; onCancel: () => void; onConfirm: (persons: number) => void }) {
+  const guest = "guest" in shown ? shown.guest! : undefined;
+  const secondsAgo = "secondsAgo" in shown ? shown.secondsAgo : undefined;
+  const [persons, setPersons] = useState(1);
+  const max = guest?.passesRemaining ?? 1;
+  return (
+    <div className="result result--warn" role="alertdialog" aria-labelledby="group-title">
+      <h2 id="group-title" className="result__title">
+        {shown.message}
+      </h2>
+      <p className="result__name">
+        {guest?.firstName} {guest?.lastName}
+      </p>
+      <p className="result__passes">
+        Pases disponibles: {max} de {guest?.passesTotal}
+      </p>
+      {secondsAgo !== undefined && <p className="result__detail">! Atención: ya se registró un ingreso hace {secondsAgo} s.</p>}
+      <div className="stepper" role="group" aria-label="Personas que ingresan">
+        <button type="button" className="btn btn--xl result__btn" onClick={() => setPersons((p) => p - 1)} disabled={persons <= 1} aria-label="Una persona menos">
+          −
+        </button>
+        <output aria-live="polite">{persons}</output>
+        <button type="button" className="btn btn--xl result__btn" onClick={() => setPersons((p) => p + 1)} disabled={persons >= max} aria-label="Una persona más">
+          +
+        </button>
+      </div>
+      <div className="result__actions">
+        <button type="button" className="btn btn--xl result__btn" onClick={() => onConfirm(persons)}>
+          Confirmar ingreso de {persons}
+        </button>
+        <button type="button" className="btn btn--xl result__btn" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
     </div>
   );
 }

@@ -941,3 +941,25 @@ a.btn {
   height: auto;
   border: 2px solid #9ca3af;
 }
+
+/* ---- Panel, historial y grupos (Fase 10) ---- */
+.summary--stats strong {
+  font-size: 1.8rem;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.stepper output {
+  min-width: 3ch;
+  font-size: 4rem;
+  font-weight: 900;
+}
+
+.stepper .btn {
+  width: 5rem;
+  font-size: 2.5rem;
+}

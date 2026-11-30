@@ -3,10 +3,12 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AdminLayout } from "./AdminLayout";
 import { api, type SessionUser } from "./api";
 import { CodesPage } from "./CodesPage";
+import { DashboardPage } from "./DashboardPage";
 import { EventFormPage } from "./EventFormPage";
 import { EventsPage } from "./EventsPage";
 import { GuestFormPage } from "./GuestFormPage";
 import { GuestsPage } from "./GuestsPage";
+import { HistoryPage } from "./HistoryPage";
 import { ImportPage } from "./ImportPage";
 import { LoginForm } from "./LoginForm";
 import { PrintPage } from "./PrintPage";
@@ -74,6 +76,8 @@ export function App() {
         <Route path="/eventos/:id/invitados/nuevo" element={<GuestFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/invitados/:guestId/editar" element={<GuestFormPage onSessionExpired={sessionExpired} />} />
         <Route path="/eventos/:id/imprimir" element={<PrintPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/panel" element={<DashboardPage onSessionExpired={sessionExpired} />} />
+        <Route path="/eventos/:id/historial" element={<HistoryPage onSessionExpired={sessionExpired} />} />
         <Route path="/escanear" element={<ScanPage onSessionExpired={sessionExpired} />} />
         <Route path="/usuarios" element={<UsersPage onSessionExpired={sessionExpired} />} />
         <Route path="*" element={<Navigate to="/eventos" replace />} />

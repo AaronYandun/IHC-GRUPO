@@ -18,6 +18,8 @@ export interface ScanOutcome {
   secondsAgo?: number;
   /** Solo en DUPLICATE: el Staff puede confirmar que sí quiere registrar otro ingreso. */
   canConfirm?: boolean;
+  /** true: solo consulta (ingreso de grupos); todavía no se descontó nada. */
+  preview?: boolean;
 }
 
 export const MESSAGES: Record<ScanResult, string> = {
@@ -41,6 +43,8 @@ export interface ScanInput {
   duplicateWindowSeconds: number;
   /** Cuántos pases se descuentan. Por defecto 1 por escaneo. */
   persons?: number;
+  /** Solo comprueba el código para preguntar cuántas personas ingresan; no descuenta. */
+  preview?: boolean;
 }
 
 const MAX_LOGGED_CODE = 64;
@@ -119,11 +123,29 @@ export async function scanCode(prisma: PrismaClient, input: ScanInput): Promise<
 
     const refuse = async (result: ScanResult, remaining: number): Promise<ScanOutcome> => {
       await log(tx, result, guest.id);
-      return { result, message: MESSAGES[result], guest: info(remaining) };
+      // Si quedan pases pero menos de los pedidos, se dice cuántos
+      const message =
+        result === "NO_PASSES" && remaining > 0 ? `Solo ${remaining === 1 ? "queda 1 pase" : `quedan ${remaining} pases`}` : MESSAGES[result];
+      return { result, message, guest: info(remaining) };
     };
 
     if (!guest.active) return refuse("REVOKED", guest.remainingPasses);
     if (guest.remainingPasses < persons) return refuse("NO_PASSES", guest.remainingPasses);
+
+    if (input.preview) {
+      const since = new Date(Date.now() - input.duplicateWindowSeconds * 1000);
+      const recent =
+        input.duplicateWindowSeconds > 0
+          ? await tx.scan.findFirst({ where: { guestId: guest.id, result: "VALID", createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } })
+          : null;
+      return {
+        result: "VALID",
+        preview: true,
+        message: "¿Cuántas personas ingresan?",
+        guest: info(guest.remainingPasses),
+        ...(recent ? { secondsAgo: Math.max(0, Math.round((Date.now() - recent.createdAt.getTime()) / 1000)) } : {}),
+      };
+    }
 
     // ¿Se acaba de registrar este mismo código? Se avisa ANTES de descontar
     if (!input.confirmDuplicate && input.duplicateWindowSeconds > 0) {

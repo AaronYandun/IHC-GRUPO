@@ -174,6 +174,30 @@ export interface ScanOutcome {
   /** Solo en DUPLICATE: hace cuántos segundos se registró el ingreso anterior. */
   secondsAgo?: number;
   canConfirm?: boolean;
+  /** Consulta previa para grupos: todavía no se descontó nada. */
+  preview?: boolean;
+}
+
+export interface EventStats {
+  guests: number;
+  guestsEntered: number;
+  passes: number;
+  consumed: number;
+  pending: number;
+  attendance: number;
+  rejected: number;
+}
+
+export interface ScanRecord {
+  id: string;
+  createdAt: string;
+  code: string;
+  result: ScanResultKind;
+  persons: number;
+  guestName: string | null;
+  staff: string;
+  revertedAt?: string | null;
+  revertReason?: string | null;
 }
 
 export interface ScanEvent {

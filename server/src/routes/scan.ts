@@ -13,6 +13,9 @@ const scanBodySchema = z.object({
   // Se acepta cualquier texto (un QR puede traer cualquier cosa); el servicio decide si es un código válido
   code: z.string({ error: "Falta el código" }).max(500, "El código es demasiado largo"),
   confirmDuplicate: z.boolean().optional(),
+  // Personas que ingresan con este escaneo (HU-19); por defecto 1
+  persons: z.number({ error: "Cantidad de personas inválida" }).int("Cantidad de personas inválida").min(1, "Debe ingresar al menos 1 persona").max(100).optional(),
+  preview: z.boolean().optional(),
 });
 
 export interface ScanRouterOptions {
@@ -47,6 +50,8 @@ export function scanRouter(prisma: PrismaClient, options: ScanRouterOptions): Ro
       rawCode: body.data.code,
       staffId: req.user!.id,
       confirmDuplicate: body.data.confirmDuplicate ?? false,
+      persons: body.data.persons ?? 1,
+      preview: body.data.preview ?? false,
       duplicateWindowSeconds: options.duplicateWindowSeconds,
     });
     res.json(outcome);

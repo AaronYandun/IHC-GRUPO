@@ -11,6 +11,7 @@ import { guestAdminRouter } from "./routes/guestAdmin.js";
 import { guestImportRouter } from "./routes/guestImport.js";
 import { guestsRouter } from "./routes/guests.js";
 import { qrDownloadsRouter } from "./routes/qrDownloads.js";
+import { reportsRouter } from "./routes/reports.js";
 import { scanRouter } from "./routes/scan.js";
 import { ZipJobs } from "./qr/zipJobs.js";
 import { usersRouter } from "./routes/users.js";
@@ -63,6 +64,7 @@ export function createApp(deps: AppDeps): Express {
   const jobs = deps.zipJobs ?? new ZipJobs({ prisma: deps.prisma });
   app.use("/api", qrDownloadsRouter(deps.prisma, jobs));
   app.use("/api", credentialsRouter(deps.prisma, jobs));
+  app.use("/api", reportsRouter(deps.prisma));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Recurso no encontrado" });
